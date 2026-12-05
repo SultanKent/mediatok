@@ -2,11 +2,22 @@ import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { handleMediaApi } from "../lib/media-api.mjs";
+import { loadTikTokComments } from "../lib/tiktok-comments.mjs";
 import mediatokHtml from "../public/index.html?raw";
 
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/comments/')) {
+      const id = /^\/api\/comments\/tiktok\/(\d{16,22})$/.exec(url.pathname)?.[1];
+      if (request.method !== 'GET') return new Response(null, { status: 405 });
+      if (!id || url.search) return new Response(null, { status: 400 });
+      try {
+        return Response.json({ comments: await loadTikTokComments(id) }, { headers: { 'Cache-Control': 'public, max-age=60' } });
+      } catch {
+        return Response.json({ error: 'source_unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+      }
+    }
     if (url.pathname.startsWith('/api/cover/')) {
       const id = /^\/api\/cover\/tiktok\/(\d{16,22})$/.exec(url.pathname)?.[1];
       if (!id || request.method !== 'GET') return new Response(null, { status: 404 });

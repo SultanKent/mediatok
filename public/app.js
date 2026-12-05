@@ -365,7 +365,29 @@ function showDialog(html,wide=false){if(!dialog.open)dialogResume=view==='feed'&
 dialog.addEventListener('close',()=>{if(dialogResume&&view==='feed'&&!document.hidden)media.resume();uploadFile=null;});dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
 function showArt(id){const a=artById(id);if(!a)return;showDialog(`${dialogHeader(a.work)}<img class="wallpaper-preview" src="${esc(a.src)}" alt="${esc(a.title)}"><div class="wallpaper-actions"><button class="primary-button" data-background="${a.id}">${icon('image')}Поставить фоном сайта</button><button class="secondary-button" data-save-art="${a.id}">${icon('bookmark')}${state.artSaved.includes(a.id)?'В коллекции':'В коллекцию'}</button><a class="secondary-button" href="${esc(safeURL(a.sourceDownload?a.assetUrl:a.sourceUrl))}" target="_blank" rel="noopener noreferrer">${icon('external')}${a.sourceDownload?'Официальный файл':'Открыть источник'}</a></div><p class="wallpaper-credit">${a.width} × ${a.height} · ${esc(a.attribution)}<br>Официальный арт. Права на изображение принадлежат его авторам.</p>`,true);}
 function applyBackground(){const a=artById(state.background);document.documentElement.style.setProperty('--wallpaper',a?`url("${a.src}")`:'none');}
-function showComments(){const item=current();if(!item)return;const comments=currentComments(item.id);showDialog(`${dialogHeader('Твои мысли об эдите')}<p class="dialog-subtitle">${esc(cleanTitle(item.title))}</p><div class="comment-list">${comments.length?comments.map(c=>`<div class="comment"><span class="comment-avatar">${esc(state.profile.name.charAt(0))}</span><div><strong>${esc(state.profile.name)}</strong><small>Ты</small><p>${esc(c.text)}</p></div></div>`).join(''):'<p class="upload-note">Пик или мимо? Запиши своё мнение. Комментарии сохраняются в этом браузере.</p>'}</div><form class="comment-form" id="comment-form"><input class="text-field" id="comment-input" required maxlength="500" placeholder="Твой вердикт…" aria-label="Текст комментария" autocomplete="off"><button class="primary-button" type="submit">Добавить</button></form>`);$('#comment-form').addEventListener('submit',e=>{e.preventDefault();const text=$('#comment-input').value.trim();if(!text)return;state.comments[item.id]=[...currentComments(item.id),{text,at:Date.now()}];persist();showComments();$('#comment-input').focus();$('.comment-list').scrollTop=$('.comment-list').scrollHeight;});}
+function showComments(){
+ const item=current();if(!item)return;
+ const key=canonicalVideoId(item.id),provider=providerOf(item);
+ const id=provider==='tiktok' && (item.tiktokId||item.externalId||parseMediaLink(item.url)?.externalId);
+ const url=safeURL(item.url);
+ const original=url?`<a class="quiet-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Обсуждение в ${esc(providerLabel(provider))} ${icon('external')}</a>`:'';
+ const mine=()=>currentComments(key).map(c=>`<div class="comment"><span class="comment-avatar">${esc(state.profile.name.charAt(0))}</span><div><strong>${esc(state.profile.name)}</strong><small>На этом устройстве</small><p>${esc(c.text)}</p></div></div>`).join('');
+ showDialog(`${dialogHeader('Комментарии')}<p class="dialog-subtitle">${esc(cleanTitle(item.title))}</p>
+ <div class="comment-list"><div id="source-comments" aria-live="polite">${id?'Загрузка комментариев TikTok…':''}</div>${original}<div id="local-comments">${mine()}</div></div>
+ <form class="comment-form" id="comment-form"><input class="text-field" id="comment-input" required maxlength="500" placeholder="Комментарий на этом устройстве" aria-label="Личный комментарий"><button class="primary-button" type="submit">Сохранить</button></form>`);
+ const source=$('#source-comments');
+ if(id)fetch(`/api/comments/tiktok/${encodeURIComponent(id)}`,{signal:AbortSignal.timeout(8000)})
+  .then(async r=>{if(!r.ok)throw new Error();return r.json();})
+  .then(({comments})=>{
+   if(!source.isConnected)return;
+   source.innerHTML=comments.length?comments.map(c=>`<div class="comment"><span class="comment-avatar">${esc(Array.from(c.author)[0]||'T')}</span><div><strong>${esc(c.author)}</strong><small>TikTok</small><p>${esc(c.text)}</p></div></div>`).join(''):'TikTok не вернул текстовых комментариев.';
+  }).catch(()=>{if(source.isConnected)source.textContent='Сейчас комментарии TikTok недоступны.';});
+ $('#comment-form').addEventListener('submit',event=>{
+  event.preventDefault();const input=$('#comment-input'),text=input.value.trim();if(!text)return;
+  state.comments[key]=[...currentComments(key),{text,at:Date.now()}];persist();
+  $('#local-comments').innerHTML=mine();input.value='';input.focus();$('.comment-list').scrollTop=$('.comment-list').scrollHeight;
+ });
+}
 function showShare(){const item=current();if(!item)return;if(item.local){toast('Поделись исходным видеофайлом: этот эдит хранится на твоём устройстве.');return;}const url=new URL(item.userAdded?item.url:location.href);if(!item.userAdded)url.hash=`view=feed&v=${item.id}`;showDialog(`${dialogHeader('Отправь тому, кто поймёт')}<p class="dialog-subtitle">${esc(cleanTitle(item.title))}</p><div class="share-field"><input id="share-url" value="${esc(url.href)}" readonly aria-label="Ссылка на эдит"><button data-action="copy-link" aria-label="Копировать">${icon('link')}</button></div><button class="primary-button full" data-action="copy-link">Скопировать ссылку</button>`);}
 async function copyLink(){const input=$('#share-url');if(!input)return;try{await navigator.clipboard.writeText(input.value);toast('Ссылка скопирована');}catch{input.select();const ok=document.execCommand('copy');toast(ok?'Ссылка скопирована':'Выдели и скопируй ссылку');}}
 function showUpload(mode='link'){

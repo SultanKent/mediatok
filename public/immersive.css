@@ -24,3 +24,13 @@ body.immersive-feed #app-view {
 
 /* The iframe may report play while its own video still has no first frame. */
 .tiktok-player.awaiting-frame #media-host { opacity: 0; pointer-events: none; }
+
+body.immersive-feed:not(.clear-mode) #app-view .watch-actions {
+ display:flex; flex-direction:column; align-items:center; position:absolute;
+ z-index:9; bottom:max(28px,env(safe-area-inset-bottom)); right:max(8px,env(safe-area-inset-right));
+ width:50px; gap:10px; padding:0; margin:0;
+}
+.immersive-feed .watch-actions > :is([data-action="share"],[data-action="not-interested"]) { display:none; }
+.immersive-feed .watch-actions .watch-action > span { width:44px; height:44px; background:#17131dd9; }
+.immersive-feed .watch-actions .watch-action small { display:none; }
+.comment-list .comment p { overflow-wrap:anywhere; white-space:pre-wrap; }
