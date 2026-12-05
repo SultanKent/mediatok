@@ -52,7 +52,7 @@ body.immersive-feed #app-view {
  animation:bufferGlide .95s linear infinite;
 }
 @keyframes bufferGlide { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
-.tap-start-hint { display:none; }
+#media-screen.tap-to-start #media-host { opacity:0.001; pointer-events:auto; }
 #media-screen.tap-to-start iframe { pointer-events:auto !important; }
 #media-screen.tap-to-start #media-tap { pointer-events:none !important; }
 #media-screen.tap-to-start .embed-swipe-edge {
@@ -64,14 +64,6 @@ body.immersive-feed #app-view {
 }
 #media-screen.tap-to-start .embed-swipe-edge::before { top:0; }
 #media-screen.tap-to-start .embed-swipe-edge::after { bottom:0; }
-#media-screen.tap-to-start .tap-start-hint {
- position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:4;
- display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:100px;
- background:rgba(18,13,27,.82); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.22);
- color:#f5eeff; font-size:13px; font-weight:600; white-space:nowrap; pointer-events:none;
- box-shadow:0 12px 36px rgba(0,0,0,.55);
-}
-#media-screen.tap-to-start .tap-start-hint svg { width:16px; height:16px; fill:currentColor; stroke:none; color:var(--accent); }
 .immersive-feed .mobile-nav { visibility:hidden }
 
 /* The iframe may report play while its own video still has no first frame. */
