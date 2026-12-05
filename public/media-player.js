@@ -1,5 +1,49 @@
 import { parseMediaLink, providerOf } from './providers.js';
 
+let prepared = null;
+
+export function clearPreparedVideo() {
+  const entry = prepared;
+  prepared = null;
+  if (!entry) return;
+  entry.controller.abort();
+  if (entry.video) {
+    entry.video.removeAttribute('src');
+    entry.video.load();
+  }
+}
+
+export async function prepareNextVideo(item) {
+  const provider = providerOf(item);
+  const id = provider === 'tiktok' ? item?.tiktokId : provider === 'instagram' ? item?.instagramId : null;
+  if (!id || prepared?.key === `${provider}:${id}`) return;
+  clearPreparedVideo();
+  const entry = { key: `${provider}:${id}`, controller: new AbortController() };
+  prepared = entry;
+  const timeout = setTimeout(() => entry.controller.abort(), 4500);
+  try {
+    const response = await fetch(`/api/media/${provider}/${encodeURIComponent(id)}`, {
+      signal: entry.controller.signal, credentials: 'same-origin', priority: 'low'
+    });
+    if (prepared !== entry) return;
+    if (!response.ok) {
+      if (response.status === 502) entry.unavailableUntil = Date.now() + 15000;
+      return;
+    }
+    const result = await response.json();
+    if (prepared !== entry || result.id !== id || result.provider !== provider) return;
+    const stream = resolvedStreamUrl(result, provider);
+    if (!stream) return;
+    entry.result = result;
+    entry.video = document.createElement('video');
+    entry.video.preload = 'auto';
+    entry.video.muted = true;
+    entry.video.playsInline = true;
+    entry.video.src = stream;
+  } catch { /* Foreground playback retries any incomplete preparation. */ }
+  finally { clearTimeout(timeout); }
+}
+
 // One current media player. Public original streams use the Mediatok video
 // controls; unavailable streams fall back once to an official embedded player.
 // https://developers.google.com/youtube/iframe_api_reference
@@ -485,6 +529,7 @@ export function createMediaPlayer(callbacks = {}) {
     provider = providerOf(item);
     const sourceProvider = provider;
     const originalItem = item;
+    let bufferedVideo;
     const parsedLink = parseMediaLink(item?.url);
     desiredPlaying = provider !== 'instagram';
     host.replaceChildren();
@@ -521,14 +566,28 @@ export function createMediaPlayer(callbacks = {}) {
       desiredPlaying = true;
       emit('onCapabilities', { ...NO_CAPABILITIES });
       emit('onMode', { mode: 'resolving', provider: sourceProvider });
+      const warm = prepared?.key === `${sourceProvider}:${id}` ? prepared : null;
+      if (warm?.unavailableUntil > Date.now()) {
+        clearPreparedVideo();
+        useOfficialEmbed();
+        return;
+      }
       resolverAbort = new AbortController();
       const controller = resolverAbort;
       resolverTimeout = setTimeout(() => controller.abort(), 4500);
       try {
-        const response = await fetch(`/api/media/${sourceProvider}/${encodeURIComponent(id)}`, { signal: controller.signal, credentials: 'same-origin', cache: 'no-store' });
+        let result = warm?.result;
+        if (result && resolvedStreamUrl(result, sourceProvider) && !warm.video.error) {
+          bufferedVideo = warm.video;
+          warm.video = null;
+        } else result = null;
+        clearPreparedVideo();
+        if (!result) {
+          const response = await fetch(`/api/media/${sourceProvider}/${encodeURIComponent(id)}`, { signal: controller.signal, credentials: 'same-origin', cache: 'no-store' });
         if (!isCurrent(token)) return;
         if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw new Error('resolver_unavailable');
-        const result = await response.json();
+          result = await response.json();
+        }
         if (!isCurrent(token)) return;
         if (controller.signal.aborted) throw new Error('resolver_timeout');
         const stream = resolvedStreamUrl(result, sourceProvider);
@@ -912,7 +971,7 @@ export function createMediaPlayer(callbacks = {}) {
       emit('onError', 'Файл видео не найден.');
       return;
     }
-    const video = document.createElement('video');
+    const video = bufferedVideo || document.createElement('video');
     nativeVideo = video;
     nativeAbort = new AbortController();
     const listen = (name, handler) => video.addEventListener(name, handler, { signal: nativeAbort.signal });
@@ -971,11 +1030,12 @@ export function createMediaPlayer(callbacks = {}) {
       reportState(true);
       emit('onError', video.error?.code === 4 ? 'Этот формат не поддерживается браузером. Попробуй MP4 с H.264.' : 'Не удалось загрузить видео. Проверь соединение или выбери другой файл.');
     });
-    video.src = item.src;
+    if (!bufferedVideo) video.src = item.src;
     host.append(video);
     if (nativeSocialProvider) playerReadyTimeout = setTimeout(() => {
       if (isCurrent(token) && !document.hidden && !ready && nativeFallback) nativeFallback();
     }, 12000);
+    if (bufferedVideo && video.readyState >= 2) nativeReady();
     // play() is needed even with preload=none; it starts only this current video.
     if (!document.hidden && desiredPlaying) {
       armPlaybackWatchdog(true);

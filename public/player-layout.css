@@ -195,3 +195,6 @@
   .tiktok-player.native-controls .embed-swipe-edge::before { top: 0; }
   .tiktok-player.native-controls .embed-swipe-edge::after { bottom: 0; }
 }
+
+.tiktok-player .media-loading { background: #100e16; }
+.tiktok-player .media-loading .reveal-player { position: relative; pointer-events: auto; }
