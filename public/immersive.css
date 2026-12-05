@@ -34,3 +34,10 @@ body.immersive-feed:not(.clear-mode) #app-view .watch-actions {
 .immersive-feed .watch-actions .watch-action > span { width:44px; height:44px; background:#17131dd9; }
 .immersive-feed .watch-actions .watch-action small { display:none; }
 .comment-list .comment p { overflow-wrap:anywhere; white-space:pre-wrap; }
+
+.seo-ssr{color:#ece8f6;line-height:1.65;animation:fadeIn .25s ease}
+.seo-ssr h1{font-size:clamp(24px,3.2vw,36px);font-weight:700;margin:0 0 12px;letter-spacing:-.02em}
+.seo-ssr h2{font-size:18px;font-weight:600;margin:24px 0 10px;color:#b89eff}
+.seo-ssr p{color:#a8a2bc;margin:0 0 12px}
+.seo-ssr a{color:#c9b5ff;text-decoration:underline;text-underline-offset:3px}
+.seo-ssr ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 18px;padding-left:18px;margin:0;color:#bdb7cf;font-size:14px}

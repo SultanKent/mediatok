@@ -1,4 +1,4 @@
-const CACHE='mediatok-shell-v8.14.1';
+const CACHE='mediatok-shell-v8.15.0';
 const SHELL=['/','/index.html','/style.css','/watch.css','/immersive.css','/player-layout.css','/social.css','/app.js','/mods.js','/mods.css','/media-player.js','/cover-frames.js','/providers.js','/media-library.js','/recommendations.mjs','/recommendation-metrics.json','/catalog.json','/assets/favicon.svg','/manifest.webmanifest','/assets/mediatok-192.png','/assets/mediatok-512.png','/assets/mediatok-180.png','/install.html','/install.js'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>(key.startsWith('kent-shell-')||key.startsWith('mediatok-shell-'))&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});

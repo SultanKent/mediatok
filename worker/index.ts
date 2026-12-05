@@ -3,6 +3,7 @@ import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { handleMediaApi } from "../lib/media-api.mjs";
 import { loadTikTokComments } from "../lib/tiktok-comments.mjs";
+import { INDEXNOW_KEY, renderRobotsTxt, renderSeoPage, renderSitemapXml } from "../lib/seo-pages";
 import mediatokHtml from "../public/index.html?raw";
 
 const worker = {
@@ -40,14 +41,20 @@ const worker = {
       const response = await handleMediaApi(request);
       if (response) return response;
     }
-    if ((url.pathname === '/' || url.pathname === '/index.html') && ['GET', 'HEAD'].includes(request.method)) {
-      return new Response(request.method === 'HEAD' ? null : mediatokHtml, {
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
-      });
+    if (['GET', 'HEAD'].includes(request.method)) {
+      if (url.pathname === '/robots.txt') return renderRobotsTxt();
+      if (url.pathname === '/sitemap.xml') return renderSitemapXml();
+      if (url.pathname === `/${INDEXNOW_KEY}.txt`) {
+        return new Response(INDEXNOW_KEY, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
+      const seoHtml = renderSeoPage(url.pathname, mediatokHtml);
+      if (seoHtml) {
+        return new Response(request.method === 'HEAD' ? null : seoHtml, {
+          headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
+        });
+      }
     }
     let binding = ctx.props?.CONNECTORS;
-    // Local preview emulates the same request-scoped capability. This branch and
-    // the auxiliary service binding are absent from production builds.
     if (import.meta.env.DEV && !binding && env.CONNECTORS) {
       const preview = env.CONNECTORS;
       const expiresAt = Date.now() + 60_000;
