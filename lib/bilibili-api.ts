@@ -8,12 +8,28 @@ const BILI_HDRS = {
 
 const HDSLB_BFS = /^(?:https?:)?\/\/(i[0-2]\.hdslb\.com\/bfs\/[A-Za-z0-9._/-]+)$/;
 
+export type BiliSubReply = {
+  id: string;
+  author: string;
+  text: string;
+  likes?: number;
+  emotes?: Record<string, string>;
+};
+
 export type BiliLiveComment = {
   id: string;
   author: string;
   text: string;
+  likes?: number;
   emotes?: Record<string, string>;
   pictures?: string[];
+  replies?: BiliSubReply[];
+  rcount?: number;
+};
+
+export type BiliCommentsResult = {
+  comments: BiliLiveComment[];
+  total: number;
 };
 
 export type BiliSearchItem = {
@@ -29,7 +45,7 @@ export type BiliSearchItem = {
 };
 
 type CacheEntry<T> = { value: T; expires: number };
-const commentCache = new Map<string, CacheEntry<BiliLiveComment[]>>();
+const commentCache = new Map<string, CacheEntry<BiliCommentsResult>>();
 const searchCache = new Map<string, CacheEntry<BiliSearchItem[]>>();
 const MAX_CACHE = 256;
 
@@ -87,17 +103,17 @@ function parseDuration(str: unknown): number {
   return 0;
 }
 
-export async function fetchBilibiliComments(aid: string): Promise<BiliLiveComment[]> {
-  if (!/^\d{1,18}$/.test(aid)) return [];
+export async function fetchBilibiliComments(aid: string): Promise<BiliCommentsResult> {
+  if (!/^\d{1,18}$/.test(aid)) return { comments: [], total: 0 };
   const cached = cacheGet(commentCache, aid);
   if (cached) return cached;
 
-  const url = `https://api.bilibili.com/x/v2/reply?type=1&oid=${encodeURIComponent(aid)}&sort=2&ps=15`;
+  const url = `https://api.bilibili.com/x/v2/reply/main?type=1&oid=${encodeURIComponent(aid)}&mode=3&ps=20&next=0`;
   const res = await fetch(url, { headers: BILI_HDRS, signal: AbortSignal.timeout(5500) });
   if (!res.ok) throw new Error(`bili_reply_${res.status}`);
   const payload = (await res.json()) as {
     code?: number;
-    data?: { top_replies?: unknown[]; replies?: unknown[] };
+    data?: { cursor?: { all_count?: number }; top_replies?: unknown[]; replies?: unknown[] };
   };
   if (payload?.code !== 0) throw new Error(`bili_reply_code_${payload?.code}`);
 
@@ -108,36 +124,45 @@ export async function fetchBilibiliComments(aid: string): Promise<BiliLiveCommen
   const seen = new Set<string>();
   const comments: BiliLiveComment[] = [];
 
+  type RawRec = {
+    rpid?: number | string;
+    rpid_str?: string;
+    like?: number;
+    rcount?: number;
+    member?: { uname?: string };
+    content?: {
+      message?: string;
+      emote?: Record<string, { url?: string }>;
+      pictures?: Array<{ img_src?: string }>;
+    };
+    replies?: RawRec[];
+  };
+
+  const mapEmotes = (em?: Record<string, { url?: string }>) => {
+    const out: Record<string, string> = {};
+    if (em && typeof em === "object") {
+      for (const [k, v] of Object.entries(em)) {
+        if (!/^\[[^\]\s]{1,24}\]$/.test(k)) continue;
+        const emUrl = safeHdslbUrl(v?.url);
+        if (emUrl) out[k] = emUrl;
+      }
+    }
+    return Object.keys(out).length ? out : undefined;
+  };
+
   for (const r of rawList) {
     if (!r || typeof r !== "object") continue;
-    const rec = r as {
-      rpid?: number | string;
-      rpid_str?: string;
-      member?: { uname?: string };
-      content?: {
-        message?: string;
-        emote?: Record<string, { url?: string }>;
-        pictures?: Array<{ img_src?: string }>;
-      };
-    };
+    const rec = r as RawRec;
     const id = String(rec.rpid_str || rec.rpid || "");
     if (!id || seen.has(id)) continue;
     seen.add(id);
     const author = String(rec.member?.uname || "Bilibili").trim().slice(0, 60);
     const text = String(rec.content?.message || "").trim().slice(0, 500);
-
-    const emotes: Record<string, string> = {};
-    if (rec.content?.emote && typeof rec.content.emote === "object") {
-      for (const [k, v] of Object.entries(rec.content.emote)) {
-        if (!/^\[[^\]\s]{1,24}\]$/.test(k)) continue;
-        const emUrl = safeHdslbUrl(v?.url);
-        if (emUrl) emotes[k] = emUrl;
-      }
-    }
+    const emotes = mapEmotes(rec.content?.emote);
 
     const pictures: string[] = [];
     if (Array.isArray(rec.content?.pictures)) {
-      for (const p of rec.content.pictures.slice(0, 4)) {
+      for (const p of rec.content.pictures.slice(0, 3)) {
         const picUrl = safeHdslbUrl(p?.img_src, "@480w.webp");
         if (picUrl) pictures.push(picUrl);
       }
@@ -145,14 +170,39 @@ export async function fetchBilibiliComments(aid: string): Promise<BiliLiveCommen
 
     if (!text && !pictures.length) continue;
     const item: BiliLiveComment = { id, author, text };
-    if (Object.keys(emotes).length) item.emotes = emotes;
+    const likes = Number(rec.like) || 0;
+    if (likes > 0) item.likes = likes;
+    if (emotes) item.emotes = emotes;
     if (pictures.length) item.pictures = pictures;
+    if (Array.isArray(rec.replies) && rec.replies.length) {
+      const subs: BiliSubReply[] = [];
+      for (const sr of rec.replies.slice(0, 2)) {
+        const sid = String(sr?.rpid_str || sr?.rpid || "");
+        const stext = String(sr?.content?.message || "").trim().slice(0, 420);
+        if (!sid || !stext) continue;
+        const sub: BiliSubReply = {
+          id: sid,
+          author: String(sr?.member?.uname || "Bilibili").trim().slice(0, 50),
+          text: stext,
+        };
+        const slikes = Number(sr?.like) || 0;
+        if (slikes > 0) sub.likes = slikes;
+        const sem = mapEmotes(sr?.content?.emote);
+        if (sem) sub.emotes = sem;
+        subs.push(sub);
+      }
+      if (subs.length) item.replies = subs;
+      const rcount = Number(rec.rcount) || subs.length;
+      if (rcount > subs.length) item.rcount = rcount;
+    }
     comments.push(item);
-    if (comments.length >= 15) break;
+    if (comments.length >= 20) break;
   }
 
-  cacheSet(commentCache, aid, comments, 180_000);
-  return comments;
+  const total = Number(payload.data?.cursor?.all_count) || comments.length;
+  const result = { comments, total };
+  cacheSet(commentCache, aid, result, 180_000);
+  return result;
 }
 
 export function extractPiniaSearchItems(html: string): BiliSearchItem[] {

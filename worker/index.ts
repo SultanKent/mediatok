@@ -98,7 +98,7 @@ const worker = {
       }
       try {
         const body = (await request.json()) as { texts?: unknown };
-        if (!Array.isArray(body?.texts) || !body.texts.length || body.texts.length > 25) {
+        if (!Array.isArray(body?.texts) || !body.texts.length || body.texts.length > 45) {
           return Response.json({ error: 'invalid_request' }, { status: 400 });
         }
         const texts = body.texts.map((t) => (typeof t === 'string' ? t.trim().slice(0, 500) : ''));
@@ -113,7 +113,7 @@ const worker = {
       const biliAid = /^\/api\/comments\/bilibili\/(\d{1,18})$/.exec(url.pathname)?.[1];
       if (biliAid && !url.search) {
         try {
-          return Response.json({ comments: await fetchBilibiliComments(biliAid) }, { headers: { 'Cache-Control': 'public, max-age=180' } });
+          return Response.json(await fetchBilibiliComments(biliAid), { headers: { 'Cache-Control': 'public, max-age=180' } });
         } catch {
           return Response.json({ error: 'source_unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
         }

@@ -670,8 +670,8 @@ async function translateBatch(texts){
   const masked=raw.replace(/\[[^\]\s]{1,24}\]/g,m=>{const i=tokens.length;tokens.push(m);return `[[${i}]]`;});
   unique.push(raw);maskedList.push(masked);masksByIdx.push(tokens);
  }
- for(let i=0;i<unique.length;i+=20){
-  const slice=maskedList.slice(i,i+20);
+ for(let i=0;i<unique.length;i+=35){
+  const slice=maskedList.slice(i,i+35);
   const res=await fetch('/api/translate',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
@@ -729,9 +729,14 @@ function formatCommentBody(raw,emotes){
  html=html.replace(/(^|\s)(@[\p{L}\p{N}_.]{1,40})/gu,'$1<span class="comment-mention">$2</span>');
  return {html,emoteOnly:false};
 }
+function biliCommentShard(bvid){
+ let h=0;const s=String(bvid||'');
+ for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))&31;
+ return `bili/${h.toString(32)}`;
+}
 async function loadArchiveShard(shard){
  if(archiveShardCache.has(shard))return archiveShardCache.get(shard);
- const req=fetch(`/comment-archive/${shard}.json`,{signal:AbortSignal.timeout(3500)})
+ const req=fetch(`/comment-archive/${shard}.json`,{signal:AbortSignal.timeout(4000)})
   .then(r=>r.ok?r.json():null).catch(()=>null);
  archiveShardCache.set(shard,req);
  return req;
@@ -740,9 +745,16 @@ async function readComments(provider,id,item){
  const cacheKey=`${provider}:${id}`;
  if(liveCommentsCache.has(cacheKey))return liveCommentsCache.get(cacheKey);
  if(provider==='bilibili'){
+  const richShard=await loadArchiveShard(biliCommentShard(id));
+  const rich=richShard?.[id];
+  if(rich&&Array.isArray(rich.c)&&rich.c.length){
+   const res={comments:rich.c,total:Number(rich.t)||rich.c.length,archived:true,provider:'bilibili'};
+   liveCommentsCache.set(cacheKey,res);
+   return res;
+  }
   const archive=await loadArchiveShard('bilibili');
   if(Array.isArray(archive?.[id])&&archive[id].length){
-   const res={comments:archive[id],archived:true,provider:'bilibili'};
+   const res={comments:archive[id],total:archive[id].length,archived:true,provider:'bilibili'};
    liveCommentsCache.set(cacheKey,res);
    return res;
   }
@@ -751,18 +763,19 @@ async function readComments(provider,id,item){
    const response=await fetch(`/api/comments/bilibili/${encodeURIComponent(String(aid))}`,{signal:AbortSignal.timeout(7000)});
    if(response.ok){
     const data=await response.json();
-    const res={comments:Array.isArray(data?.comments)?data.comments:[],provider:'bilibili',live:true};
+    const list=Array.isArray(data?.comments)?data.comments:[];
+    const res={comments:list,total:Number(data?.total)||list.length,provider:'bilibili',live:true};
     liveCommentsCache.set(cacheKey,res);
     return res;
    }
   }
-  const res={comments:[],provider:'bilibili'};
+  const res={comments:[],total:0,provider:'bilibili'};
   liveCommentsCache.set(cacheKey,res);
   return res;
  }
  const archive=await loadArchiveShard(id.slice(-2));
  if(Array.isArray(archive?.[id])){
-  const res={comments:archive[id],archived:true,provider:'tiktok'};
+  const res={comments:archive[id],total:archive[id].length,archived:true,provider:'tiktok'};
   liveCommentsCache.set(cacheKey,res);
   return res;
  }
@@ -780,26 +793,31 @@ async function syncFeedCommentCount(item){
  let remoteCount=0;
  if(provider==='tiktok'&&/^\d{16,22}$/.test(id)){
   const ck=`tiktok:${id}`;
-  if(liveCommentsCache.has(ck))remoteCount=liveCommentsCache.get(ck)?.comments?.length||0;
+  if(liveCommentsCache.has(ck))remoteCount=liveCommentsCache.get(ck)?.total||liveCommentsCache.get(ck)?.comments?.length||0;
   else{
    const shard=await loadArchiveShard(id.slice(-2));
    if(Array.isArray(shard?.[id]))remoteCount=shard[id].length;
   }
  }else if(provider==='bilibili'&&/^BV[0-9A-Za-z]{10}$/.test(id)){
   const ck=`bilibili:${id}`;
-  if(liveCommentsCache.has(ck))remoteCount=liveCommentsCache.get(ck)?.comments?.length||0;
+  if(liveCommentsCache.has(ck))remoteCount=liveCommentsCache.get(ck)?.total||liveCommentsCache.get(ck)?.comments?.length||0;
   else{
-   const shard=await loadArchiveShard('bilibili');
-   if(Array.isArray(shard?.[id]))remoteCount=shard[id].length;
+   const richShard=await loadArchiveShard(biliCommentShard(id));
+   if(richShard?.[id]?.c?.length)remoteCount=Number(richShard[id].t)||richShard[id].c.length;
+   else{
+    const shard=await loadArchiveShard('bilibili');
+    if(Array.isArray(shard?.[id]))remoteCount=shard[id].length;
+   }
   }
  }
  if(current()?.id!==item.id)return;
  const total=localCount+remoteCount;
  const label=$('[data-action="comments"] small',root);
- if(label)label.textContent=total>0?number(total):'Обсудить';
+ if(label)label.textContent=total>0?(total>=1000?compactCount(total):number(total)):'Обсудить';
 }
-function renderCommentCard({cid,author,text='',textRu='',emotes=null,sticker=null,pictures=null,photoIds=null,isMe=false,at=0,deleteIdx=-1,showRu=false}){
+function renderCommentCard({cid,author,text='',textRu='',likes=0,emotes=null,sticker=null,pictures=null,photoIds=null,replies=null,rcount=0,isMe=false,at=0,deleteIdx=-1,showRu=false}){
  const liked=state.commentLikes.includes(cid);
+ const baseLikes=Number(likes)||0,shownLikes=baseLikes+(liked?1:0);
  const translatable=needsTranslation(text);
  const translatedText=textRu||translationCache.get(text)||'';
  const activeText=(showRu&&translatedText)?translatedText:text;
@@ -812,7 +830,15 @@ function renderCommentCard({cid,author,text='',textRu='',emotes=null,sticker=nul
   staticPics.map(src=>`<button type="button" class="comment-photo-btn" data-zoom-src="${esc(src)}" aria-label="Открыть фото"><img src="${esc(src)}" referrerpolicy="no-referrer" alt="Фото в комментарии" loading="lazy"></button>`).join('')+
   localPids.map(pid=>`<button type="button" class="comment-photo-btn" data-photo-id="${esc(pid)}" aria-label="Открыть фото"><img data-idb-photo="${esc(pid)}" alt="Фото в комментарии" loading="lazy"></button>`).join('')
  }</div>`:'';
- return `<article class="comment-card ${isMe?'comment-mine':''}"><span class="comment-avatar" style="background:${isMe?'linear-gradient(135deg,#d9bfff,#8d67e8)':avatarStyle(author)}">${esc(avatarGlyph(author))}</span><div class="comment-body"><div class="comment-meta"><strong>${esc(author)}</strong>${isMe?`<span class="comment-me-badge">Вы</span><time>${esc(timeAgo(at))}</time>`:''}${showRu&&translatedText?'<span class="comment-tr-tag">Перевод</span>':''}</div>${body.html?(body.emoteOnly?body.html:`<p class="comment-text">${body.html}</p>`):''}${stickerHtml}${photosHtml}<div class="comment-actions"><button type="button" data-reply-author="${esc(author)}">Ответить</button>${translatable?`<button type="button" class="comment-tr-btn ${showRu&&translatedText?'active':''}" data-toggle-tr="${esc(cid)}">${icon('globe')}${showRu&&translatedText?'Оригинал':'Перевести'}</button>`:''}${isMe&&deleteIdx>=0?`<button type="button" class="comment-delete" data-delete-comment="${deleteIdx}">Удалить</button>`:''}</div></div><button type="button" class="comment-like ${liked?'liked':''}" data-like-comment="${esc(cid)}" aria-label="Нравится комментарий" aria-pressed="${liked}">${icon('heart')}${liked?'<small>1</small>':''}</button></article>`;
+ const subList=Array.isArray(replies)&&replies.length?replies:[];
+ const repliesHtml=subList.length?`<div class="comment-replies">${subList.map(sr=>{
+  const sTr=translationCache.get(sr.text)||'';
+  const sActive=(showRu&&sTr)?sTr:(sr.text||'');
+  const sBody=formatCommentBody(sActive,sr.emotes);
+  const sLikes=Number(sr.likes)||0;
+  return `<div class="comment-reply-item"><span class="reply-avatar" style="background:${avatarStyle(sr.author)}">${esc(avatarGlyph(sr.author))}</span><div class="reply-body"><div class="reply-meta"><strong>${esc(sr.author)}</strong>${sLikes?`<span class="reply-likes">♥ ${compactCount(sLikes)}</span>`:''}</div><p class="reply-text">${sBody.html}</p></div></div>`;
+ }).join('')}${rcount>subList.length?`<span class="reply-more-count">Ещё ${number(rcount-subList.length)} ${plural(rcount-subList.length,['ответ','ответа','ответов'])} в ветке</span>`:''}</div>`:'';
+ return `<article class="comment-card ${isMe?'comment-mine':''}"><span class="comment-avatar" style="background:${isMe?'linear-gradient(135deg,#d9bfff,#8d67e8)':avatarStyle(author)}">${esc(avatarGlyph(author))}</span><div class="comment-body"><div class="comment-meta"><strong>${esc(author)}</strong>${isMe?`<span class="comment-me-badge">Вы</span><time>${esc(timeAgo(at))}</time>`:''}${showRu&&translatedText?'<span class="comment-tr-tag">Перевод</span>':''}</div>${body.html?(body.emoteOnly?body.html:`<p class="comment-text">${body.html}</p>`):''}${stickerHtml}${photosHtml}<div class="comment-actions"><button type="button" data-reply-author="${esc(author)}">Ответить</button>${translatable?`<button type="button" class="comment-tr-btn ${showRu&&translatedText?'active':''}" data-toggle-tr="${esc(cid)}">${icon('globe')}${showRu&&translatedText?'Оригинал':'Перевести'}</button>`:''}${isMe&&deleteIdx>=0?`<button type="button" class="comment-delete" data-delete-comment="${deleteIdx}">Удалить</button>`:''}</div>${repliesHtml}</div><button type="button" class="comment-like ${liked?'liked':''}" data-like-comment="${esc(cid)}" data-base-likes="${baseLikes}" aria-label="Нравится комментарий" aria-pressed="${liked}">${icon('heart')}${shownLikes?`<small>${compactCount(shownLikes)}</small>`:''}</button></article>`;
 }
 function commentSkeleton(){
  return `<div class="comment-skeletons" aria-hidden="true">${[1,2,3].map(()=>`<div class="comment-skeleton"><span class="sk-av"></span><div class="sk-lines"><span class="sk-name"></span><span class="sk-text"></span></div></div>`).join('')}</div>`;
@@ -828,6 +854,7 @@ function showComments(){
  const cacheKey=id?`${provider}:${id}`:'';
  const url=safeURL(item.url),cachedSource=cacheKey&&liveCommentsCache.get(cacheKey);
  let sourceList=cachedSource?.comments||[];
+ let sourceTotal=Number(cachedSource?.total)||sourceList.length;
  const translatedIds=new Set();
  const seedPretranslated=list=>{
   for(let i=0;i<list.length;i++){
@@ -846,11 +873,16 @@ function showComments(){
   const out=[];
   for(let i=0;i<sourceList.length;i++){
    const c=sourceList[i],cid=`${provider}:${id}:${c.id||i}`;
-   if(needsTranslation(c.text))out.push({cid,text:c.text});
+   if(needsTranslation(c.text))out.push({cid,text:c.text,isSub:false});
+   if(Array.isArray(c.replies)){
+    for(const sr of c.replies){
+     if(needsTranslation(sr.text))out.push({cid,text:sr.text,isSub:true});
+    }
+   }
   }
   for(const c of localItems()){
    const cid=`my:${key}:${c.at||c.idx}`;
-   if(needsTranslation(c.text))out.push({cid,text:c.text});
+   if(needsTranslation(c.text))out.push({cid,text:c.text,isSub:false});
   }
   return out;
  };
@@ -859,7 +891,8 @@ function showComments(){
   const foreign=allForeignTexts();
   btn.hidden=!foreign.length;
   if(!foreign.length)return;
-  const allShown=foreign.every(f=>translatedIds.has(f.cid)&&translationCache.has(f.text));
+  const topForeign=foreign.filter(f=>!f.isSub);
+  const allShown=(topForeign.length?topForeign:foreign).every(f=>translatedIds.has(f.cid)&&translationCache.has(f.text));
   btn.classList.toggle('active',allShown);
   btn.disabled=translatingAll;
   btn.innerHTML=`${icon('globe')}<span>${translatingAll?'Переводим…':allShown?'Оригинал':'Перевести'}</span>`;
@@ -871,10 +904,15 @@ function showComments(){
   }).join('');
   return html;
  };
- const renderSource=list=>list.map((c,i)=>{
-  const cid=`${provider}:${id}:${c.id||i}`;
-  return renderCommentCard({cid,author:c.author,text:c.text||'',textRu:c.textRu||'',emotes:c.emotes||null,pictures:c.pictures||null,showRu:translatedIds.has(cid)});
- }).join('');
+ const renderSource=list=>{
+  const cards=list.map((c,i)=>{
+   const cid=`${provider}:${id}:${c.id||i}`;
+   return renderCommentCard({cid,author:c.author,text:c.text||'',textRu:c.textRu||'',likes:c.likes||0,emotes:c.emotes||null,pictures:c.pictures||null,replies:c.replies||null,rcount:c.rcount||0,showRu:translatedIds.has(cid)});
+  }).join('');
+  const moreNote=sourceTotal>list.length&&url
+   ?`<div class="comments-more-note"><span>Показаны топ-${list.length} из ${number(sourceTotal)} комментариев</span><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Все на ${esc(providerLabel(provider))} ${icon('external')}</a></div>`:'';
+  return cards+moreNote;
+ };
  const repaintComments=()=>{
   const localBox=$('#local-comments'),sourceBox=$('#source-comments');
   if(localBox){localBox.innerHTML=renderMine();hydrateCommentPhotos(localBox);}
@@ -908,17 +946,19 @@ function showComments(){
   if(open)renderPickerGrid();
  };
  const updateTotal=()=>{
-  const n=currentComments(key).length+sourceList.length;
-  const badge=$('#comments-badge');if(badge)badge.textContent=n?number(n):'0';
-  const rail=$('[data-action="comments"] small',root);if(rail)rail.textContent=n>0?number(n):'Обсудить';
+  const n=currentComments(key).length+Math.max(sourceList.length,sourceTotal);
+  const formatted=n>=1000?compactCount(n):(n?number(n):'0');
+  const badge=$('#comments-badge');if(badge)badge.textContent=formatted;
+  const rail=$('[data-action="comments"] small',root);if(rail)rail.textContent=n>0?formatted:'Обсудить';
   const emptyBox=$('#comments-empty-slot');
   if(emptyBox)emptyBox.innerHTML=(!currentComments(key).length&&!sourceList.length)?commentEmptyState():'';
   syncTranslateBtn();
  };
  const posterUrl=feedPosterSrc(item);
+ const initTotal=currentComments(key).length+Math.max(sourceList.length,sourceTotal);
  showDialog(`
   <div class="dialog-header comments-header">
-   <div class="comments-title-wrap"><h2 id="dialog-title">Комментарии</h2><span class="comments-badge" id="comments-badge">${number(currentComments(key).length+sourceList.length)}</span></div>
+   <div class="comments-title-wrap"><h2 id="dialog-title">Комментарии</h2><span class="comments-badge" id="comments-badge">${initTotal>=1000?compactCount(initTotal):number(initTotal)}</span></div>
    <div class="comments-header-right">
     <button type="button" class="comments-translate-btn" id="translate-all-btn" hidden>${icon('globe')}<span>Перевести</span></button>
     <button data-action="close-dialog" aria-label="Закрыть">${icon('close')}</button>
@@ -1012,16 +1052,28 @@ function showComments(){
  };
  const autoTranslateBilibili=async()=>{
   if(provider!=='bilibili'||!sourceList.length)return;
-  const need=allForeignTexts().filter(f=>!translationCache.has(f.text));
+  const foreign=allForeignTexts();
+  const need=foreign.filter(f=>!translationCache.has(f.text));
   if(!need.length){
-   allForeignTexts().forEach(f=>translatedIds.add(f.cid));
+   foreign.forEach(f=>translatedIds.add(f.cid));
    if(source?.isConnected)repaintComments();
    return;
   }
   translatingAll=true;syncTranslateBtn();
   try{
-   await translateBatch(need.map(f=>f.text));
-   allForeignTexts().forEach(f=>{if(translationCache.has(f.text))translatedIds.add(f.cid);});
+   // Phase 1: translate first 8 visible top comments immediately for instant Russian readout!
+   const firstWave=need.filter(f=>!f.isSub).slice(0,8);
+   if(firstWave.length){
+    await translateBatch(firstWave.map(f=>f.text));
+    firstWave.forEach(f=>{if(translationCache.has(f.text))translatedIds.add(f.cid);});
+    if(source?.isConnected)repaintComments();
+   }
+   // Phase 2: translate remaining comments & nested sub-replies smoothly in the background!
+   const rest=foreign.filter(f=>!translationCache.has(f.text));
+   if(rest.length&&source?.isConnected){
+    await translateBatch(rest.map(f=>f.text));
+    foreign.forEach(f=>{if(translationCache.has(f.text))translatedIds.add(f.cid);});
+   }
   }catch{/* Keep original Chinese comments if translator temporarily unavailable. */}
   finally{
    translatingAll=false;
@@ -1030,16 +1082,17 @@ function showComments(){
  };
  if(id&&!cachedSource){
   readComments(provider,id,item)
-   .then(({comments})=>{
+   .then(({comments,total})=>{
     if(!source?.isConnected)return;
     sourceList=Array.isArray(comments)?comments:[];
+    sourceTotal=Number(total)||sourceList.length;
     seedPretranslated(sourceList);
     source.innerHTML=renderSource(sourceList);
     updateTotal();
     void autoTranslateBilibili();
    }).catch(()=>{
     if(!source?.isConnected)return;
-    sourceList=[];source.innerHTML='';
+    sourceList=[];sourceTotal=0;source.innerHTML='';
     if(!currentComments(key).length)$('#comments-empty-slot').innerHTML=commentEmptyState('Внешние комментарии сейчас недоступны, но ты можешь оставить заметку, стикер или фото.');
     updateTotal();
    });
@@ -1081,14 +1134,16 @@ function showComments(){
   const trOneBtn=e.target.closest('[data-toggle-tr]');
   if(trOneBtn){
    const cid=trOneBtn.dataset.toggleTr;
-   const match=allForeignTexts().find(f=>f.cid===cid);
-   if(!match)return;
-   if(translatedIds.has(cid)&&translationCache.has(match.text)){
+   const matches=allForeignTexts().filter(f=>f.cid===cid);
+   if(!matches.length)return;
+   const primary=matches.find(f=>!f.isSub)||matches[0];
+   if(translatedIds.has(cid)&&translationCache.has(primary.text)){
     translatedIds.delete(cid);repaintComments();return;
    }
-   if(!translationCache.has(match.text)){
+   const missing=matches.filter(f=>!translationCache.has(f.text)).map(f=>f.text);
+   if(missing.length){
     trOneBtn.textContent='Переводим…';trOneBtn.disabled=true;
-    try{await translateBatch([match.text]);}
+    try{await translateBatch(missing);}
     catch{toast('Не удалось перевести комментарий');repaintComments();return;}
    }
    translatedIds.add(cid);
@@ -1124,11 +1179,13 @@ function showComments(){
   const likeBtn=e.target.closest('[data-like-comment]');
   if(likeBtn){
    const cid=likeBtn.dataset.likeComment;
+   const base=Number(likeBtn.dataset.baseLikes)||0;
    toggle('commentLikes',cid);
    const on=state.commentLikes.includes(cid);
+   const totalLikes=base+(on?1:0);
    likeBtn.classList.toggle('liked',on);
    likeBtn.setAttribute('aria-pressed',String(on));
-   likeBtn.innerHTML=`${icon('heart')}${on?'<small>1</small>':''}`;
+   likeBtn.innerHTML=`${icon('heart')}${totalLikes?`<small>${compactCount(totalLikes)}</small>`:''}`;
    return;
   }
   const replyBtn=e.target.closest('[data-reply-author]');
