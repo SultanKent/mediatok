@@ -18,7 +18,7 @@ const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fa
 function restoreLink(item){if(!item||typeof item!=='object')return null;const parsed=parseMediaLink(item.url||(item.youtubeId?`https://www.youtube.com/watch?v=${item.youtubeId}`:''));return parsed?{...item,...parsed,id:String(item.id||`link-${parsed.provider}-${parsed.externalId}`),channel:item.channel||parsed.channel||'Добавлено тобой',channelUrl:item.channelUrl||parsed.channelUrl||'',userAdded:true}:null;}
 const previous=read('mediatok.state.v2',read('kent.state.v1',{}));
 const arr=x=>Array.isArray(x)?x.filter(v=>typeof v==='string'):[];
-const state={liked:arr(previous.liked),saved:arr(previous.saved),following:arr(previous.following),artSaved:arr(previous.artSaved),characterSaved:arr(previous.characterSaved),comments:previous.comments&&typeof previous.comments==='object'&&!Array.isArray(previous.comments)?previous.comments:{},profile:{name:String(previous.profile?.name||'SultanKent'),bio:String(previous.profile?.bio||'Моя сторона интернета. Мои любимые истории.')},links:Array.isArray(previous.links)?previous.links.map(restoreLink).filter(Boolean):[],seen:arr(previous.seen),recent:arr(previous.recent),hidden:arr(previous.hidden),lastVideo:typeof previous.lastVideo==='string'?previous.lastVideo:'',background:typeof previous.background==='string'?previous.background:'',videoAliases:previous.videoAliases&&typeof previous.videoAliases==='object'&&!Array.isArray(previous.videoAliases)?previous.videoAliases:{}};
+const state={liked:arr(previous.liked),saved:arr(previous.saved),following:arr(previous.following),artSaved:arr(previous.artSaved),characterSaved:arr(previous.characterSaved),comments:previous.comments&&typeof previous.comments==='object'&&!Array.isArray(previous.comments)?previous.comments:{},commentLikes:arr(previous.commentLikes),profile:{name:String(previous.profile?.name||'SultanKent'),bio:String(previous.profile?.bio||'Моя сторона интернета. Мои любимые истории.')},links:Array.isArray(previous.links)?previous.links.map(restoreLink).filter(Boolean):[],seen:arr(previous.seen),recent:arr(previous.recent),hidden:arr(previous.hidden),lastVideo:typeof previous.lastVideo==='string'?previous.lastVideo:'',background:typeof previous.background==='string'?previous.background:'',videoAliases:previous.videoAliases&&typeof previous.videoAliases==='object'&&!Array.isArray(previous.videoAliases)?previous.videoAliases:{}};
 let catalog={videos:[],art:[],characters:[],wallpaperLinks:[]},uploads=[],view='home',query='',category='Все',sort='curated',shown=24,catalogPage=1,seriesFilter='',providerFilter='all',lengthFilter='all',unseenOnly=false,activeMix='',widePlayer=false,theater=false,watchedCurrent=false,wallKind='Все',savedTab='videos',selectedCharacter='',selectedWorld='',feed=[],activeIndex=0,muted=true,toastTimer,uploadFile,dialogResume=false,searchTimer,wheelAccum=0,wheelAt=0,wheelHandled=false;
 const root=$('#app-view'),aside=$('#context-sidebar'),dialog=$('#app-dialog');
 const categories=['Все','Аниме','Манга','Новеллы','Кино и сериалы','Игры'];
@@ -433,6 +433,7 @@ function mountCurrent(){
  $('#media-loading').hidden=false;
  media.mount($('#media-host'),item,{...getMods(),muted},isTT?{officialOnly:true}:{});
  if(isTT)void enrichTikTokCredit(item);
+ void syncFeedCommentCount(item);
 }
 function showMediaError(message){currentEmbedState=null;syncEmbedPauseCover();const provider=providerOf(current());const el=$('#media-failure');if(!el)return;$('#media-loading').hidden=true;el.classList.remove('deferred');el.hidden=false;$('#player-status').textContent='Не загрузилось';el.innerHTML=`${icon('play')}<strong>Оригинал у автора</strong><p>${esc(message||'Этот ролик сейчас недоступен во встроенном плеере.')}</p>${current()?.url?`<a class="primary-button" href="${esc(safeURL(current().url))}" target="_blank" rel="noopener noreferrer">${icon('external')}Открыть ${provider==='instagram'?'в Instagram':`на ${providerLabel(provider)}`}</a>`:''}<button class="secondary-button" data-action="next">Следующий эдит</button><button class="text-button" data-action="retry">Попробовать снова</button>`;}
 function openVideo(id,pool){
@@ -503,38 +504,193 @@ function bindSwipe(){
  },{passive:false});
 }
 function dialogHeader(title){return `<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2><button data-action="close-dialog" aria-label="Закрыть">${icon('close')}</button></div>`;}
-function showDialog(html,wide=false){if(!dialog.open)dialogResume=view==='feed'&&(currentCapabilities.externalControls||!media.isPaused());media.pause();dialog.classList.toggle('wide-dialog',wide);$('#dialog-content').innerHTML=html;dialog.setAttribute('aria-labelledby','dialog-title');if(!dialog.open)dialog.showModal();}
-dialog.addEventListener('close',()=>{if(dialogResume&&view==='feed'&&!document.hidden)media.resume();uploadFile=null;});dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
+function showDialog(html,wide=false,sheetClass=''){if(!dialog.open)dialogResume=view==='feed'&&(currentCapabilities.externalControls||!media.isPaused());media.pause();dialog.classList.toggle('wide-dialog',wide);dialog.classList.toggle('comments-sheet',sheetClass==='comments');$('#dialog-content').innerHTML=html;dialog.setAttribute('aria-labelledby','dialog-title');if(!dialog.open)dialog.showModal();}
+dialog.addEventListener('close',()=>{dialog.classList.remove('comments-sheet');$('#dialog-content').onclick=null;if(dialogResume&&view==='feed'&&!document.hidden)media.resume();uploadFile=null;});dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
 function showArt(id){const a=artById(id);if(!a)return;showDialog(`${dialogHeader(a.work)}<img class="wallpaper-preview" src="${esc(a.src)}" alt="${esc(a.title)}"><div class="wallpaper-actions"><button class="primary-button" data-background="${a.id}">${icon('image')}Поставить фоном сайта</button><button class="secondary-button" data-save-art="${a.id}">${icon('bookmark')}${state.artSaved.includes(a.id)?'В коллекции':'В коллекцию'}</button><a class="secondary-button" href="${esc(safeURL(a.sourceDownload?a.assetUrl:a.sourceUrl))}" target="_blank" rel="noopener noreferrer">${icon('external')}${a.sourceDownload?'Официальный файл':'Открыть источник'}</a></div><p class="wallpaper-credit">${a.width} × ${a.height} · ${esc(a.attribution)}<br>Официальный арт. Права на изображение принадлежат его авторам.</p>`,true);}
 function applyBackground(){const a=artById(state.background);document.documentElement.style.setProperty('--wallpaper',a?`url("${a.src}")`:'none');}
-async function readComments(id){
- const archive=await fetch(`/comment-archive/${id.slice(-2)}.json`,{signal:AbortSignal.timeout(3500)})
+const archiveShardCache=new Map(),liveCommentsCache=new Map();
+const AVATAR_GRADIENTS=[
+ 'linear-gradient(135deg,#7a4dff,#b983ff)',
+ 'linear-gradient(135deg,#e0458b,#ff85b3)',
+ 'linear-gradient(135deg,#2a7de1,#6ee2f5)',
+ 'linear-gradient(135deg,#d96b27,#f7b267)',
+ 'linear-gradient(135deg,#1f9d78,#6ef2c5)',
+ 'linear-gradient(135deg,#6143b6,#a799ff)',
+ 'linear-gradient(135deg,#b83b5e,#f08a5d)',
+ 'linear-gradient(135deg,#3a5ba0,#8ab6ff)',
+];
+function avatarGlyph(name){
+ const s=String(name||'').trim();
+ const m=/[\p{L}\p{N}\p{Extended_Pictographic}]/u.exec(s);
+ return (m?m[0]:Array.from(s)[0]||'M').toUpperCase();
+}
+function avatarStyle(name){
+ let h=0;const s=String(name||'');
+ for(let i=0;i<s.length;i++)h=((h<<5)-h+s.charCodeAt(i))|0;
+ return AVATAR_GRADIENTS[Math.abs(h)%AVATAR_GRADIENTS.length];
+}
+function timeAgo(ts){
+ if(!ts)return 'сейчас';
+ const sec=Math.max(0,Math.floor((Date.now()-ts)/1000));
+ if(sec<45)return 'только что';
+ if(sec<3600)return `${Math.floor(sec/60)} мин назад`;
+ if(sec<86400)return `${Math.floor(sec/3600)} ч назад`;
+ if(sec<172800)return 'вчера';
+ return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+}
+function formatCommentBody(raw){
+ return esc(raw).replace(/(^|\s)(@[\p{L}\p{N}_.]{1,40})/gu,'$1<span class="comment-mention">$2</span>');
+}
+async function loadArchiveShard(shard){
+ if(archiveShardCache.has(shard))return archiveShardCache.get(shard);
+ const req=fetch(`/comment-archive/${shard}.json`,{signal:AbortSignal.timeout(3500)})
   .then(r=>r.ok?r.json():null).catch(()=>null);
- if(Array.isArray(archive?.[id]))return {comments:archive[id],archived:true};
+ archiveShardCache.set(shard,req);
+ return req;
+}
+async function readComments(id){
+ if(liveCommentsCache.has(id))return liveCommentsCache.get(id);
+ const archive=await loadArchiveShard(id.slice(-2));
+ if(Array.isArray(archive?.[id])){
+  const res={comments:archive[id],archived:true};
+  liveCommentsCache.set(id,res);
+  return res;
+ }
  const response=await fetch(`/api/comments/tiktok/${encodeURIComponent(id)}`,{signal:AbortSignal.timeout(8000)});
  if(!response.ok)throw new Error('Comments unavailable');
- return response.json();
+ const data=await response.json();
+ liveCommentsCache.set(id,data);
+ return data;
 }
+async function syncFeedCommentCount(item){
+ if(!item||view!=='feed')return;
+ const key=canonicalVideoId(item.id),localCount=currentComments(key).length;
+ const provider=providerOf(item),id=provider==='tiktok'&&(item.tiktokId||item.externalId);
+ let remoteCount=0;
+ if(id&&/^\d{16,22}$/.test(id)){
+  if(liveCommentsCache.has(id))remoteCount=liveCommentsCache.get(id)?.comments?.length||0;
+  else{
+   const shard=await loadArchiveShard(id.slice(-2));
+   if(Array.isArray(shard?.[id]))remoteCount=shard[id].length;
+  }
+ }
+ if(current()?.id!==item.id)return;
+ const total=localCount+remoteCount;
+ const label=$('[data-action="comments"] small',root);
+ if(label)label.textContent=total>0?number(total):'Обсудить';
+}
+function renderCommentCard({cid,author,text,isMe=false,at=0,deleteIdx=-1}){
+ const liked=state.commentLikes.includes(cid);
+ return `<article class="comment-card ${isMe?'comment-mine':''}"><span class="comment-avatar" style="background:${isMe?'linear-gradient(135deg,#d9bfff,#8d67e8)':avatarStyle(author)}">${esc(avatarGlyph(author))}</span><div class="comment-body"><div class="comment-meta"><strong>${esc(author)}</strong>${isMe?`<span class="comment-me-badge">Вы</span><time>${esc(timeAgo(at))}</time>`:''}</div><p class="comment-text">${formatCommentBody(text)}</p><div class="comment-actions"><button type="button" data-reply-author="${esc(author)}">Ответить</button>${isMe&&deleteIdx>=0?`<button type="button" class="comment-delete" data-delete-comment="${deleteIdx}">Удалить</button>`:''}</div></div><button type="button" class="comment-like ${liked?'liked':''}" data-like-comment="${esc(cid)}" aria-label="Нравится комментарий" aria-pressed="${liked}">${icon('heart')}${liked?'<small>1</small>':''}</button></article>`;
+}
+function commentSkeleton(){
+ return `<div class="comment-skeletons" aria-hidden="true">${[1,2,3].map(()=>`<div class="comment-skeleton"><span class="sk-av"></span><div class="sk-lines"><span class="sk-name"></span><span class="sk-text"></span></div></div>`).join('')}</div>`;
+}
+function commentEmptyState(sub='Оставь первую мысль об этом эдите — она сохранится в твоей коллекции.'){
+ return `<div class="comments-empty"><span>${icon('message')}</span><strong>Пока без комментариев</strong><p>${esc(sub)}</p></div>`;
+}
+const QUICK_REACTIONS=['🔥 Пик','💜 В самое сердце','⚡ Мурашки','🎬 Монтаж бог','😭 Стекло','🐐 База'];
 function showComments(){
  const item=current();if(!item)return;
  const key=canonicalVideoId(item.id),provider=providerOf(item);
  const id=provider==='tiktok' && (item.tiktokId||item.externalId||parseMediaLink(item.url)?.externalId);
- const url=safeURL(item.url);
- const original=url?`<a class="quiet-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Обсуждение в ${esc(providerLabel(provider))} ${icon('external')}</a>`:'';
- const mine=()=>currentComments(key).map(c=>`<div class="comment"><span class="comment-avatar">${esc(state.profile.name.charAt(0))}</span><div><strong>${esc(state.profile.name)}</strong><small>На этом устройстве</small><p>${esc(c.text)}</p></div></div>`).join('');
- showDialog(`${dialogHeader('Комментарии')}<p class="dialog-subtitle">${esc(cleanTitle(item.title))}</p>
- <div class="comment-list"><div id="source-comments" aria-live="polite">${id?'Загрузка комментариев TikTok…':''}</div>${original}<div id="local-comments">${mine()}</div></div>
- <form class="comment-form" id="comment-form"><input class="text-field" id="comment-input" required maxlength="500" placeholder="Комментарий на этом устройстве" aria-label="Личный комментарий"><button class="primary-button" type="submit">Сохранить</button></form>`);
- const source=$('#source-comments');
- if(id)readComments(id)
-  .then(({comments,archived})=>{
-   if(!source.isConnected)return;
-   source.innerHTML=comments.length?comments.map(c=>`<div class="comment"><span class="comment-avatar">${esc(Array.from(c.author)[0]||'T')}</span><div><strong>${esc(c.author)}</strong><small>${archived?'Из архива TikTok':'TikTok'}</small><p>${esc(c.text)}</p></div></div>`).join(''):'TikTok не вернул текстовых комментариев.';
-  }).catch(()=>{if(source.isConnected)source.textContent='Сейчас комментарии TikTok недоступны.';});
+ const url=safeURL(item.url),cachedSource=id&&liveCommentsCache.get(id);
+ let sourceList=cachedSource?.comments||[];
+ const localItems=()=>currentComments(key).map((c,idx)=>({...c,idx})).reverse();
+ const renderMine=()=>localItems().map(c=>renderCommentCard({cid:`my:${key}:${c.at||c.idx}`,author:state.profile.name,text:c.text,isMe:true,at:c.at,deleteIdx:c.idx})).join('');
+ const renderSource=list=>list.map((c,i)=>renderCommentCard({cid:`tt:${id}:${c.id||i}`,author:c.author,text:c.text})).join('');
+ const updateTotal=()=>{
+  const n=currentComments(key).length+sourceList.length;
+  const badge=$('#comments-badge');if(badge)badge.textContent=n?number(n):'0';
+  const rail=$('[data-action="comments"] small',root);if(rail)rail.textContent=n>0?number(n):'Обсудить';
+  const emptyBox=$('#comments-empty-slot');
+  if(emptyBox)emptyBox.innerHTML=(!currentComments(key).length&&!sourceList.length)?commentEmptyState():'';
+ };
+ const posterUrl=feedPosterSrc(item);
+ showDialog(`
+  <div class="dialog-header comments-header">
+   <div class="comments-title-wrap"><h2 id="dialog-title">Комментарии</h2><span class="comments-badge" id="comments-badge">${number(currentComments(key).length+sourceList.length)}</span></div>
+   <button data-action="close-dialog" aria-label="Закрыть">${icon('close')}</button>
+  </div>
+  <div class="comments-context">
+   <img src="${esc(posterUrl)}" data-fallback-src="${esc(imgFor(item))}" alt="" id="comments-ctx-img">
+   <div class="comments-context-info">
+    <span class="comments-fandom">✦ ${esc(item.series||'Эдит')}</span>
+    <strong>${esc(cleanTitle(item.title))}</strong>
+   </div>
+   ${url?`<a class="comments-source-pill" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Источник ${icon('external')}</a>`:''}
+  </div>
+  <div class="comment-list" id="comment-list">
+   <div id="local-comments">${renderMine()}</div>
+   <div id="source-comments" aria-live="polite">${cachedSource?renderSource(sourceList):(id?commentSkeleton():'')}</div>
+   <div id="comments-empty-slot">${!id&&!currentComments(key).length?commentEmptyState():(cachedSource&&!sourceList.length&&!currentComments(key).length?commentEmptyState():'')}</div>
+  </div>
+  <div class="comments-composer-wrap">
+   <div class="comment-reactions" aria-label="Быстрые реакции">${QUICK_REACTIONS.map(r=>`<button type="button" class="reaction-chip" data-reaction="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+   <form class="comment-form" id="comment-form">
+    <span class="composer-avatar">${esc(avatarGlyph(state.profile.name))}</span>
+    <input class="comment-input" id="comment-input" required maxlength="500" placeholder="Твой комментарий к эдиту…" aria-label="Личный комментарий" autocomplete="off">
+    <button class="comment-send" type="submit" aria-label="Отправить">${icon('send')}</button>
+   </form>
+  </div>`,false,'comments');
+ const ctxImg=$('#comments-ctx-img');
+ if(ctxImg)ctxImg.addEventListener('error',()=>{if(ctxImg.dataset.done)return;ctxImg.dataset.done='1';ctxImg.src=ctxImg.dataset.fallbackSrc;},{once:true});
+ const source=$('#source-comments'),listEl=$('#comment-list'),input=$('#comment-input');
+ if(id&&!cachedSource){
+  readComments(id)
+   .then(({comments})=>{
+    if(!source?.isConnected)return;
+    sourceList=Array.isArray(comments)?comments:[];
+    source.innerHTML=renderSource(sourceList);
+    updateTotal();
+   }).catch(()=>{
+    if(!source?.isConnected)return;
+    sourceList=[];source.innerHTML='';
+    if(!currentComments(key).length)$('#comments-empty-slot').innerHTML=commentEmptyState('Внешние комментарии сейчас недоступны, но ты можешь оставить заметку для себя.');
+    updateTotal();
+   });
+ }
+ $('#dialog-content').onclick=e=>{
+  const likeBtn=e.target.closest('[data-like-comment]');
+  if(likeBtn){
+   const cid=likeBtn.dataset.likeComment;
+   toggle('commentLikes',cid);
+   const on=state.commentLikes.includes(cid);
+   likeBtn.classList.toggle('liked',on);
+   likeBtn.setAttribute('aria-pressed',String(on));
+   likeBtn.innerHTML=`${icon('heart')}${on?'<small>1</small>':''}`;
+   return;
+  }
+  const replyBtn=e.target.closest('[data-reply-author]');
+  if(replyBtn&&input){
+   const tag=`@${replyBtn.dataset.replyAuthor.replace(/\s+/g,'_')} `;
+   if(!input.value.startsWith(tag))input.value=tag+input.value;
+   input.focus();
+   return;
+  }
+  const delBtn=e.target.closest('[data-delete-comment]');
+  if(delBtn){
+   const idx=Number(delBtn.dataset.deleteComment);
+   const next=currentComments(key).filter((_,i)=>i!==idx);
+   if(next.length)state.comments[key]=next;else delete state.comments[key];
+   persist();
+   $('#local-comments').innerHTML=renderMine();
+   updateTotal();
+   return;
+  }
+  const reactBtn=e.target.closest('[data-reaction]');
+  if(reactBtn&&input){
+   const val=reactBtn.dataset.reaction;
+   input.value=input.value.trim()?`${input.value.trim()} ${val}`:val;
+   input.focus();
+  }
+ };
  $('#comment-form').addEventListener('submit',event=>{
-  event.preventDefault();const input=$('#comment-input'),text=input.value.trim();if(!text)return;
+  event.preventDefault();const text=input.value.trim();if(!text)return;
   state.comments[key]=[...currentComments(key),{text,at:Date.now()}];persist();
-  $('#local-comments').innerHTML=mine();input.value='';input.focus();$('.comment-list').scrollTop=$('.comment-list').scrollHeight;
+  $('#local-comments').innerHTML=renderMine();
+  input.value='';updateTotal();
+  if(listEl)listEl.scrollTo({top:0,behavior:'smooth'});
  });
 }
 function showShare(){const item=current();if(!item)return;if(item.local){toast('Поделись исходным видеофайлом: этот эдит хранится на твоём устройстве.');return;}const url=new URL(item.userAdded?item.url:`${location.origin}/`);if(!item.userAdded)url.hash=`view=feed&v=${item.id}`;const canNativeShare=typeof navigator.share==='function';showDialog(`${dialogHeader('Отправь тому, кто поймёт')}<p class="dialog-subtitle">${esc(cleanTitle(item.title))}</p><div class="share-field"><input id="share-url" value="${esc(url.href)}" readonly aria-label="Ссылка на эдит"><button data-action="copy-link" aria-label="Копировать">${icon('link')}</button></div><div class="share-buttons">${canNativeShare?`<button class="primary-button full" data-action="native-share">${icon('share')}Поделиться…</button>`:''}<button class="${canNativeShare?'secondary-button':'primary-button'} full" data-action="copy-link">Скопировать ссылку</button></div>`);}
