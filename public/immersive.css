@@ -21,3 +21,6 @@ body.immersive-feed #app-view {
 .immersive-feed #media-screen .media-loading { z-index:4; background:#100e16; }
 .immersive-feed #media-screen .media-loading:not([hidden]) { pointer-events:auto; }
 .immersive-feed .mobile-nav { visibility:hidden }
+
+/* The iframe may report play while its own video still has no first frame. */
+.tiktok-player.awaiting-frame #media-host { opacity: 0; pointer-events: none; }

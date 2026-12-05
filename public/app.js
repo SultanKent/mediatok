@@ -129,7 +129,10 @@ function go(next,opts={}){
  if(opts.id)opts={...opts,id:canonicalVideoId(opts.id)};
  const startFromHome=view==='home'&&next==='feed'&&!opts.id&&!opts.pool;
  const initialPicks=startFromHome&&opts.keepFilter?homePicks:null;
- if(next==='feed' && view!=='feed'){setImmersive(matchMedia('(max-width: 760px)').matches);skipped=0;}
+ if(next==='feed' && view!=='feed'){
+  feedOrigin=view;
+  setImmersive(matchMedia('(max-width: 760px)').matches);
+ }
  if(next!=='feed')setImmersive(false);
  clearPreparedVideo();media.dispose();view=next;
  if(view==='home')homePicks=null;
@@ -204,7 +207,7 @@ let lastDuration=0,currentCapabilities=capabilitiesFor('local'),currentPlayerMod
 function playerStatus(paused=true){const social=['tiktok','instagram'].includes(providerOf(current()));if(currentPlayerMode==='resolving')return 'Подготавливаем видео';if(social&&currentPlayerMode==='native')return 'Плеер Mediatok';if(currentPlayerMode==='embed-api')return currentEmbedState===2?'Пауза':'Плеер Mediatok';if(social&&currentPlayerMode==='embed')return 'Встроенный плеер';return paused?'Пауза':'Сейчас играет';}
 function syncEmbedPauseCover(){
  const cover=$('#embed-pause-cover');if(!cover)return;
- const show=(!immersive||started)&&currentPlayerMode==='embed-api'&&providerOf(current())==='tiktok'&&currentEmbedState===2;
+ const show=started&&currentPlayerMode==='embed-api'&&providerOf(current())==='tiktok'&&currentEmbedState===2;
  const frame=$('#media-host iframe'),button=$('[data-action="resume-embed"]',cover),active=document.activeElement;
  cover.hidden=!show;if(frame)frame.inert=show||(currentPlayerMode==='embed-api'&&providerOf(current())==='tiktok');
  if(!document.hidden&&!dialog.open){if(show&&(active===frame||active?.id==='media-tap'))button?.focus({preventScroll:true});else if(!show&&cover.contains(active))($('#media-tap')||frame)?.focus({preventScroll:true});}
@@ -218,7 +221,19 @@ function applyPlayerCapabilities(caps){
  const tap=$('#media-tap');if(tap)tap.hidden=!caps.play;
 }
 function playerControls(item){return `<div class="player-panel"><input class="progress" data-capability="seek" id="watch-progress" type="range" min="0" max="1000" value="0" aria-label="Позиция воспроизведения"><div class="media-controls"><button data-capability="play" id="play-control" data-action="play" aria-label="Воспроизвести">${icon('play')}</button><button data-capability="mute" id="mute-control" data-action="mute" aria-label="${muted?'Включить звук':'Выключить звук'}">${icon(muted?'muted':'volume')}</button><span data-capability="time" class="media-time" id="media-time">0:00 / ${item.durationSeconds?clock(item.durationSeconds):'—'}</span><span id="external-control-note" hidden>${icon('instagram')}Управление внутри ролика</span><span class="controls-space"></span><button data-capability="speed" id="speed-control" data-action="speed" aria-label="Скорость воспроизведения" title="Скорость">${getMods().speed}×</button><button data-action="format" class="format-control" aria-label="Изменить формат экрана" title="Вертикальный или широкий формат">${widePlayer?'16:9':'9:16'}</button><button data-capability="fullscreen" data-action="fullscreen" aria-label="Полный экран" title="Полный экран">${icon('expand')}</button></div></div>`;}
-let immersive=false, startTimer, skipped=0, started=false;
+let immersive=false, startTimer, started=false, feedOrigin='home', lastStartTime=null;
+function tiktokWaiting(){
+ return providerOf(current())==='tiktok' && !started;
+}
+function confirmPlayback(){
+ if(started)return;
+ started=true;
+ clearTimeout(startTimer);
+ const screen=$('#media-screen');
+ screen?.classList.remove('awaiting-frame');
+ const loading=$('#media-loading');if(loading)loading.hidden=true;
+ const fail=$('#media-failure');if(fail)fail.hidden=true;
+}
 function setImmersive(value){
  immersive=value;
  document.body.classList.toggle('immersive-feed',value);
@@ -226,21 +241,17 @@ function setImmersive(value){
 }
 function waitForStart(ms){
  clearTimeout(startTimer);
- if(!immersive || started || view!=='feed')return;
+ if((!immersive&&!tiktokWaiting()) || started || view!=='feed')return;
  const id=current()?.id;
  startTimer=setTimeout(()=>{
-  if(!immersive || started || current()?.id!==id || view!=='feed')return;
+  if(started || current()?.id!==id || view!=='feed')return;
   if(document.hidden || dialog.open){waitForStart(ms);return;}
-  if(feed.length>1 && skipped<Math.min(4,feed.length-1)){
-   skipped++;navigate(1,true);
-  }else{
-   showMediaError('Сейчас эти ролики не запускаются автоматически. Можно листать дальше или открыть оригинал.');
-  }
+  showMediaError('Пока не удалось воспроизвести этот ролик. Можно повторить попытку или открыть оригинал.');
  },ms);
 }
 document.addEventListener('fullscreenchange',()=>{
  if(!document.fullscreenElement && immersive && root.dataset.nativeFullscreen){
-  delete root.dataset.nativeFullscreen;setImmersive(false);if(!started)renderFeed();
+  delete root.dataset.nativeFullscreen;if(!matchMedia('(max-width: 760px)').matches){setImmersive(false);if(!started)renderFeed();}
  }
 });
 async function toggleImmersive(){
@@ -249,7 +260,7 @@ async function toggleImmersive(){
   if(document.fullscreenElement===root)await document.exitFullscreen().catch(()=>{});
   delete root.dataset.nativeFullscreen;
  }else{
-  setImmersive(true);skipped=0;
+  setImmersive(true);
   if(root.requestFullscreen)try{await root.requestFullscreen();root.dataset.nativeFullscreen='1';}catch{}
  }
  if(!started)renderFeed();
@@ -261,27 +272,35 @@ function prepareNeighbor(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPreparedVideo();});
 const media=createMediaPlayer({
  onCapabilities:applyPlayerCapabilities,
- onMode(info){currentPlayerMode=info.mode;currentEmbedState=null;syncEmbedPauseCover();const screen=$('#media-screen');if(screen)screen.classList.toggle('direct-media',info.mode==='native'&&['tiktok','instagram'].includes(info.provider));const status=$('#player-status');if(status)status.textContent=playerStatus();const loading=$('#media-loading');if(loading)loading.hidden=false;const failure=$('#media-failure');if(failure)failure.hidden=true;},
- onEmbedState(info){if(info.provider!=='tiktok'||currentPlayerMode!=='embed-api')return;currentEmbedState=info.state;if(info.state===1 || (info.state===2 && started))$('#media-loading').hidden=true;syncEmbedPauseCover();const status=$('#player-status');if(status)status.textContent=playerStatus();},
+ onMode(info){
+ started=false;lastStartTime=null;
+ $('#media-screen')?.classList.toggle('awaiting-frame',info.provider==='tiktok');
+ currentPlayerMode=info.mode;currentEmbedState=null;syncEmbedPauseCover();const screen=$('#media-screen');if(screen)screen.classList.toggle('direct-media',info.mode==='native'&&['tiktok','instagram'].includes(info.provider));const status=$('#player-status');if(status)status.textContent=playerStatus();const loading=$('#media-loading');if(loading)loading.hidden=false;const failure=$('#media-failure');if(failure)failure.hidden=true;},
+ onEmbedState(info){if(info.provider!=='tiktok'||currentPlayerMode!=='embed-api')return;currentEmbedState=info.state;if(started && info.state===2)$('#media-loading').hidden=true;syncEmbedPauseCover();const status=$('#player-status');if(status)status.textContent=playerStatus();},
  onSource(info){const item=current();if(!item||providerOf(item)!==info.provider)return;const id=String(item.tiktokId||item.instagramId||item.externalId||parseMediaLink(item.url)?.externalId||'');if(id!==info.id)return;const name=typeof info.author?.name==='string'?info.author.name.slice(0,100):'';const handle=typeof info.author?.handle==='string'?info.author.handle.slice(0,64):'';const label=name||handle;if(label){const creator=$('.watch-creator > div > strong',root);if(creator)creator.textContent=label;const initial=$('.watch-creator .creator-initial',root);if(initial)initial.textContent=Array.from(label)[0]||'M';}try{const url=new URL(info.sourceUrl);if(url.protocol==='https:'&&url.hostname===(info.provider==='tiktok'?'www.tiktok.com':'www.instagram.com')){const link=$('.watch-creator > div > a',root);if(link)link.href=url.href;}}catch{/* The existing source link remains available. */}},
  onReady(info){
  prepareNeighbor();
  const el=$('#media-loading');
  if(el){
-  if(info?.provider==='tiktok' && currentPlayerMode.startsWith('embed')){
-   el.hidden=started;
-   if(immersive){waitForStart(3500);}else el.innerHTML=`<img class="media-poster" src="${esc(imgFor(current()))}" alt=""><button class="primary-button reveal-player" data-action="reveal-player">${icon('play')}Открыть плеер</button>`;
+  if(tiktokWaiting()){
+   el.hidden=false;
+   if(currentPlayerMode.startsWith('embed'))waitForStart(9000);
   }else el.hidden=true;
  }
  const fail=$('#media-failure');if(fail)fail.hidden=true;const status=$('#player-status');if(status)status.textContent=playerStatus(media.isPaused());},
- onState(paused){if(!paused){started=true;skipped=0;clearTimeout(startTimer);const loading=$('#media-loading');if(loading)loading.hidden=true;}const button=$('#play-control');if(button){button.innerHTML=icon(paused?'play':'pause');button.setAttribute('aria-label',paused?'Воспроизвести':'Пауза');}const tap=$('#media-tap');if(tap)tap.setAttribute('aria-label',paused?'Воспроизвести видео':'Поставить видео на паузу');const dot=$('#player-status');if(dot)dot.textContent=playerStatus(paused);},
+ onState(paused){if(!paused&&!tiktokWaiting())confirmPlayback();const button=$('#play-control');if(button){button.innerHTML=icon(paused?'play':'pause');button.setAttribute('aria-label',paused?'Воспроизвести':'Пауза');}const tap=$('#media-tap');if(tap)tap.setAttribute('aria-label',paused?'Воспроизвести видео':'Поставить видео на паузу');const dot=$('#player-status');if(dot)dot.textContent=playerStatus(paused);},
  onMute(value){muted=value;
  const sound=$('[data-action="immersive-sound"]',root);
  if(sound){sound.innerHTML=icon(value?'muted':'volume');sound.setAttribute('aria-label',value?'Включить звук':'Выключить звук');}
  const button=$('#mute-control');if(button){button.innerHTML=icon(muted?'muted':'volume');button.setAttribute('aria-label',muted?'Включить звук':'Выключить звук');}},
- onTime(t,d){lastDuration=d||current()?.durationSeconds||0;const progress=$('#watch-progress');if(progress){const value=lastDuration?Math.round(t/lastDuration*1000):0;progress.value=value;progress.style.setProperty('--progress',`${value/10}%`);}const stamp=$('#media-time');if(stamp)stamp.textContent=`${clock(t)} / ${lastDuration?clock(lastDuration):'—'}`;if(t>=3)markWatched();},
+ onTime(t,d){
+ if(tiktokWaiting() && d>0 && t>0){
+  if(lastStartTime!==null && t>lastStartTime && !media.isPaused())confirmPlayback();
+  lastStartTime=t;
+ }
+ lastDuration=d||current()?.durationSeconds||0;const progress=$('#watch-progress');if(progress){const value=lastDuration?Math.round(t/lastDuration*1000):0;progress.value=value;progress.style.setProperty('--progress',`${value/10}%`);}const stamp=$('#media-time');if(stamp)stamp.textContent=`${clock(t)} / ${lastDuration?clock(lastDuration):'—'}`;if(t>=3)markWatched();},
  onEnd(){if(view!=='feed')return;markWatched();if(getMods().autoScroll)navigate(1);else{media.seek(0);media.play();}},
- onError(message){showMediaError(message);if(immersive&&!started)waitForStart(900);}
+ onError(message){showMediaError(message);clearTimeout(startTimer);}
 });
 function renderFeed(){
  if(!current())setImmersive(false);
@@ -312,7 +331,7 @@ function openVideo(id,pool){
  const list=currentPool.some(v=>v.id===id)?currentPool:[item,...currentPool];
  go('feed',{id,pool:list,keepFilter:true});
 }
-function navigate(step,automatic=false){if(!automatic)skipped=0;if(view!=='feed'||!feed.length)return;activeIndex=(activeIndex+step+feed.length)%feed.length;renderFeed();}
+function navigate(step){if(view!=='feed'||!feed.length)return;activeIndex=(activeIndex+step+feed.length)%feed.length;renderFeed();}
 function updateFeedActions(){if(view!=='feed'||!current())return;const v=current();const like=$('[data-action="like"]',root),save=$('[data-action="save"]',root);if(like){const on=state.liked.includes(v.id);like.classList.toggle('liked',on);like.setAttribute('aria-pressed',String(on));$('small',like).textContent=on?'Твой лайк':'Лайк';}if(save){const on=state.saved.includes(v.id);save.classList.toggle('saved',on);save.setAttribute('aria-pressed',String(on));$('small',save).textContent=on?'Сохранено':'Сохранить';}const follow=$('.follow-button');if(follow){const on=state.following.includes(channelKey(v));follow.textContent=on?'Вы подписаны':'Подписаться';follow.setAttribute('aria-pressed',String(on));}}
 function applyModsUI(mods){document.body.classList.toggle('clear-mode',mods.clearMode);document.body.classList.toggle('reduced-motion',mods.reducedMotion);$$('[data-toggle-mod]').forEach(b=>b.setAttribute('aria-checked',String(mods[b.dataset.toggleMod])));if($('#speed-control'))$('#speed-control').textContent=`${mods.speed}×`;if($('.watch-actions'))$('.watch-actions').inert=mods.clearMode;if($('.watch-details'))$('.watch-details').inert=mods.clearMode;}
 function applyMods(mods){if(mods.saver)clearPreparedVideo();const colors={lime:['#ccff45','204,255,69'],lilac:['#bca4ff','188,164,255'],cyan:['#7be6ef','123,230,239']};document.documentElement.style.setProperty('--accent',colors[mods.accent][0]);document.documentElement.style.setProperty('--accent-rgb',colors[mods.accent][1]);applyModsUI(mods);media.applySettings({...mods,muted});}
@@ -414,11 +433,15 @@ function doSearch(value){providerFilter='all';query=value.trim();$('#search').va
 function refreshSaveButtons(id){id=canonicalVideoId(id);$$(`[data-save-video="${CSS.escape(id)}"]`).forEach(b=>{const on=state.saved.includes(id);b.classList.toggle('saved',on);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Убрать из коллекции':'Сохранить эдит');});updateFeedActions();}
 document.addEventListener('click',async e=>{const el=e.target.closest('button,a');if(!el)return;if(el.matches('.brand')){e.preventDefault();go('home');return;}if(el.dataset.view){if(dialog.open){dialogResume=false;dialog.close();}go(el.dataset.view);return;}if(el.dataset.mix){openMix(el.dataset.mix);return;}if(el.dataset.page){catalogPage=Math.max(1,Number(el.dataset.page));renderCatalog();bindDynamic();setHash('push');window.scrollTo({top:0,behavior:'instant'});return;}if(el.dataset.video){if(dialog.open){dialogResume=false;dialog.close();}openVideo(el.dataset.video);return;}if(el.dataset.provider){providerFilter=el.dataset.provider;catalogPage=1;if(view==='feed'){feed=activeMix?recommendationPool():forYouQueue();activeIndex=0;renderFeed();}else renderView();setHash();return;}if(el.dataset.category){category=el.dataset.category;seriesFilter='';activeMix='';shown=24;catalogPage=1;if(view==='feed'){feed=activeMix?recommendationPool():forYouQueue();activeIndex=0;renderFeed();}else renderView();setHash();return;}if(el.dataset.character){if(dialog.open){dialogResume=false;dialog.close();}go('character',{character:el.dataset.character});return;}if(el.dataset.world){go('world',{world:el.dataset.world});return;}if(el.dataset.catalogWorld){providerFilter='all';query='';category='Все';seriesFilter=el.dataset.catalogWorld;lengthFilter='all';unseenOnly=false;$('#search').value='';go('catalog',{keepFilter:true});return;}if(el.dataset.worldFeed){providerFilter='all';const list=catalog.videos.filter(v=>v.series===el.dataset.worldFeed);query='';category='Все';seriesFilter=el.dataset.worldFeed;lengthFilter='all';unseenOnly=false;$('#search').value='';go('feed',{pool:list,keepFilter:true});return;}if(el.dataset.search){doSearch(el.dataset.search);return;}if(el.dataset.saveVideo){toggle('saved',el.dataset.saveVideo);refreshSaveButtons(el.dataset.saveVideo);toast(state.saved.includes(el.dataset.saveVideo)?'Эдит в твоей коллекции':'Убрано из коллекции');if(view==='saved')renderSaved();return;}if(el.dataset.saveCharacter){toggle('characterSaved',el.dataset.saveCharacter);renderCharacter();toast(state.characterSaved.includes(el.dataset.saveCharacter)?'Твой любимый герой':'Герой убран из любимых');return;}if(el.dataset.art){showArt(el.dataset.art);return;}if(el.dataset.saveArt){toggle('artSaved',el.dataset.saveArt);$$('[data-save-art]').filter(b=>b.dataset.saveArt===el.dataset.saveArt).forEach(b=>{b.setAttribute('aria-pressed',String(state.artSaved.includes(el.dataset.saveArt)));if(b.closest('.wallpaper-meta'))b.innerHTML=icon(state.artSaved.includes(el.dataset.saveArt)?'check':'bookmark');else b.innerHTML=icon('bookmark')+(state.artSaved.includes(el.dataset.saveArt)?'В коллекции':'В коллекцию');});toast(state.artSaved.includes(el.dataset.saveArt)?'Арт в твоей коллекции':'Арт убран из коллекции');if(view==='saved')renderSaved();return;}if(el.dataset.background){state.background=el.dataset.background;persist();applyBackground();dialog.close();toast('Новая атмосфера установлена');return;}if(el.dataset.wallKind){wallKind=el.dataset.wallKind;renderWallpapers();return;}if(el.dataset.savedTab){savedTab=el.dataset.savedTab;renderSaved();return;}if(el.dataset.toggleMod){const key=el.dataset.toggleMod;setMod(key,!getMods()[key]);return;}if(el.dataset.addMode){showUpload(el.dataset.addMode);return;}if(el.dataset.removeUpload){confirmRemove(el.dataset.removeUpload);return;}if(el.dataset.confirmRemove){removeItem(el.dataset.confirmRemove);return;}
 const action=el.dataset.action;
-if(action==='exit-immersive'||action==='fullscreen'||action==='theater'){await toggleImmersive();return;}
+if(action==='exit-immersive'){
+ if(document.fullscreenElement===root){delete root.dataset.nativeFullscreen;await document.exitFullscreen().catch(()=>{});}
+ go(feedOrigin||'home',{replace:true,keepFilter:true});return;
+}
+if(action==='fullscreen'||action==='theater'){await toggleImmersive();return;}
 if(action==='immersive-sound'){$('#mute-control')?.click();el.innerHTML=icon(muted?'muted':'volume');el.setAttribute('aria-label',muted?'Включить звук':'Выключить звук');return;}
-if(action==='install-app'){location.assign('/install.html');return;}if(action==='reveal-player'){$('#media-loading').hidden=true;if(currentPlayerMode==='embed-api')void media.play();else $('#media-host iframe')?.focus();}if(action==='start-home-feed')go('feed',{keepFilter:true});if(action==='refresh-home'&&view==='home'){refreshHome();$('[data-action="refresh-home"]')?.focus({preventScroll:true});toast('Подборка обновилась');}if(action==='format'){widePlayer=!widePlayer;updateNav();el.textContent=widePlayer?'16:9':'9:16';}if(action==='random-feed'){go('feed',{pool:shuffled(allVideos().filter(v=>!state.hidden.includes(v.id)))});}if(action==='shuffle-feed'){feed=shuffled(feed);activeIndex=0;renderFeed();toast('Новая последовательность эдитов');}if(action==='for-you-feed'){go('feed');}if(action==='play-results'){const pool=shuffled(allVideos().filter(matches));go('feed',{pool,keepFilter:true});}if(action==='toggle-unseen'){unseenOnly=!unseenOnly;catalogPage=1;if(view==='feed'){feed=activeMix?recommendationPool():forYouQueue();activeIndex=0;renderFeed();}else{renderCatalog();bindDynamic();}setHash();}if(action==='not-interested'&&current()){const id=current().id;state.hidden=[...new Set([...state.hidden,id])];persist();feed=feed.filter(v=>v.id!==id);activeIndex=Math.min(activeIndex,Math.max(0,feed.length-1));renderFeed();toast('Этот эдит скрыт из рекомендаций');}if(action==='reset-hidden'){state.hidden=[];persist();if(view==='profile')renderProfile();toast('Скрытые эдиты возвращены в рекомендации');}if(action==='reload')location.reload();if(action==='mods')openMods();if(action==='next')navigate(1);if(action==='prev')navigate(-1);if(action==='shuffle'&&feed.length>1){activeIndex=(activeIndex+1+Math.floor(Math.random()*(feed.length-1)))%feed.length;renderFeed();}if(action==='resume-embed'&&currentPlayerMode==='embed-api'&&currentEmbedState===2){await media.resume();return;}if(action==='play'&&currentCapabilities.play){media.toggle();}if(action==='mute'&&currentCapabilities.mute){muted=!muted;media.setMuted(muted);const b=$('#mute-control');if(b){b.innerHTML=icon(muted?'muted':'volume');b.setAttribute('aria-label',muted?'Включить звук':'Выключить звук');}}if(action==='speed'&&currentCapabilities.speed){const rates=[.5,.75,1,1.25,1.5,2];setMod('speed',rates[(rates.indexOf(getMods().speed)+1)%rates.length]);toast(`Скорость ${getMods().speed}×`);}if(action==='like'&&current()){toggle('liked',current().id);updateFeedActions();}if(action==='save'&&current()){toggle('saved',current().id);updateFeedActions();toast(state.saved.includes(current().id)?'Эдит в твоей коллекции':'Убрано из коллекции');}if(action==='follow'&&current()&&channelKey(current())){toggle('following',channelKey(current()));updateFeedActions();toast(state.following.includes(channelKey(current()))?'Автор в твоих подписках':'Подписка отменена');}if(action==='comments')showComments();if(action==='share')showShare();if(action==='copy-link')copyLink();if(action==='upload')showUpload();if(action==='save-upload')saveUpload();if(action==='save-link')saveLink();if(action==='close-dialog')dialog.close();if(action==='edit-profile')showEditProfile();if(action==='about')showAbout();if(action==='shortcuts')showShortcuts();if(action==='retry')mountCurrent();if(action==='more'){const y=scrollY;shown+=18;renderCatalog();bindDynamic();window.scrollTo({top:y,behavior:'instant'});}if(action==='reset-background'){state.background='';persist();applyBackground();renderWallpapers();toast('Основная тема возвращена');}});
+if(action==='install-app'){location.assign('/install.html');return;}if(action==='start-home-feed')go('feed',{keepFilter:true});if(action==='refresh-home'&&view==='home'){refreshHome();$('[data-action="refresh-home"]')?.focus({preventScroll:true});toast('Подборка обновилась');}if(action==='format'){widePlayer=!widePlayer;updateNav();el.textContent=widePlayer?'16:9':'9:16';}if(action==='random-feed'){go('feed',{pool:shuffled(allVideos().filter(v=>!state.hidden.includes(v.id)))});}if(action==='shuffle-feed'){feed=shuffled(feed);activeIndex=0;renderFeed();toast('Новая последовательность эдитов');}if(action==='for-you-feed'){go('feed');}if(action==='play-results'){const pool=shuffled(allVideos().filter(matches));go('feed',{pool,keepFilter:true});}if(action==='toggle-unseen'){unseenOnly=!unseenOnly;catalogPage=1;if(view==='feed'){feed=activeMix?recommendationPool():forYouQueue();activeIndex=0;renderFeed();}else{renderCatalog();bindDynamic();}setHash();}if(action==='not-interested'&&current()){const id=current().id;state.hidden=[...new Set([...state.hidden,id])];persist();feed=feed.filter(v=>v.id!==id);activeIndex=Math.min(activeIndex,Math.max(0,feed.length-1));renderFeed();toast('Этот эдит скрыт из рекомендаций');}if(action==='reset-hidden'){state.hidden=[];persist();if(view==='profile')renderProfile();toast('Скрытые эдиты возвращены в рекомендации');}if(action==='reload')location.reload();if(action==='mods')openMods();if(action==='next')navigate(1);if(action==='prev')navigate(-1);if(action==='shuffle'&&feed.length>1){activeIndex=(activeIndex+1+Math.floor(Math.random()*(feed.length-1)))%feed.length;renderFeed();}if(action==='resume-embed'&&currentPlayerMode==='embed-api'&&currentEmbedState===2){await media.resume();return;}if(action==='play'&&currentCapabilities.play){media.toggle();}if(action==='mute'&&currentCapabilities.mute){muted=!muted;media.setMuted(muted);const b=$('#mute-control');if(b){b.innerHTML=icon(muted?'muted':'volume');b.setAttribute('aria-label',muted?'Включить звук':'Выключить звук');}}if(action==='speed'&&currentCapabilities.speed){const rates=[.5,.75,1,1.25,1.5,2];setMod('speed',rates[(rates.indexOf(getMods().speed)+1)%rates.length]);toast(`Скорость ${getMods().speed}×`);}if(action==='like'&&current()){toggle('liked',current().id);updateFeedActions();}if(action==='save'&&current()){toggle('saved',current().id);updateFeedActions();toast(state.saved.includes(current().id)?'Эдит в твоей коллекции':'Убрано из коллекции');}if(action==='follow'&&current()&&channelKey(current())){toggle('following',channelKey(current()));updateFeedActions();toast(state.following.includes(channelKey(current()))?'Автор в твоих подписках':'Подписка отменена');}if(action==='comments')showComments();if(action==='share')showShare();if(action==='copy-link')copyLink();if(action==='upload')showUpload();if(action==='save-upload')saveUpload();if(action==='save-link')saveLink();if(action==='close-dialog')dialog.close();if(action==='edit-profile')showEditProfile();if(action==='about')showAbout();if(action==='shortcuts')showShortcuts();if(action==='retry')mountCurrent();if(action==='more'){const y=scrollY;shown+=18;renderCatalog();bindDynamic();window.scrollTo({top:y,behavior:'instant'});}if(action==='reset-background'){state.background='';persist();applyBackground();renderWallpapers();toast('Основная тема возвращена');}});
 $('#search-form').addEventListener('submit',e=>{e.preventDefault();clearTimeout(searchTimer);doSearch($('#search').value);$('#search').blur();});$('#search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if($('#search').value.trim())doSearch($('#search').value);else if(view==='catalog'){query='';catalogPage=1;renderCatalog();bindDynamic();setHash();}},350);});
-document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,[contenteditable="true"]')||document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&immersive){void toggleImmersive();return;}if(e.key==='Escape'&&theater){theater=false;updateNav();return;}if(e.key==='/'){e.preventDefault();$('#search').focus();return;}if(view!=='feed')return;if(e.key==='ArrowDown'){e.preventDefault();navigate(1);}if(e.key==='ArrowUp'){e.preventDefault();navigate(-1);}if(e.code==='Space'&&currentCapabilities.play&&!e.target.closest('button')){e.preventDefault();media.toggle();}if(e.key.toLowerCase()==='m')$('[data-action="mute"]')?.click();if(e.key.toLowerCase()==='l')$('[data-action="like"]')?.click();if(e.key.toLowerCase()==='c')setMod('clearMode',!getMods().clearMode);});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,[contenteditable="true"]')||document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&immersive){$('[data-action="exit-immersive"]')?.click();return;}if(e.key==='Escape'&&theater){theater=false;updateNav();return;}if(e.key==='/'){e.preventDefault();$('#search').focus();return;}if(view!=='feed')return;if(e.key==='ArrowDown'){e.preventDefault();navigate(1);}if(e.key==='ArrowUp'){e.preventDefault();navigate(-1);}if(e.code==='Space'&&currentCapabilities.play&&!e.target.closest('button')){e.preventDefault();media.toggle();}if(e.key.toLowerCase()==='m')$('[data-action="mute"]')?.click();if(e.key.toLowerCase()==='l')$('[data-action="like"]')?.click();if(e.key.toLowerCase()==='c')setMod('clearMode',!getMods().clearMode);});
 root.addEventListener('wheel',event=>{
  if(view!=='feed'||event.ctrlKey||dialog.open||!event.target.closest('.watch-stage')||
     event.target.closest('input,select')||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
