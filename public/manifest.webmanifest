@@ -1,1 +1,46 @@
-{"name": "MEDIATOK — твоя сторона интернета", "short_name": "MEDIATOK", "lang": "ru", "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#0d0c12", "theme_color": "#0d0c12", "icons": [{"src": "/assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}
+{
+  "name": "MEDIATOK",
+  "short_name": "MEDIATOK",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d0c12",
+  "theme_color": "#0d0c12",
+  "icons": [
+    {
+      "src": "/assets/mediatok-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/mediatok-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/mediatok-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "description": "Лента эдитов по фандомам и личная коллекция.",
+  "categories": [
+    "entertainment",
+    "photo"
+  ],
+  "shortcuts": [
+    {
+      "name": "Лента эдитов",
+      "url": "/#view=feed"
+    },
+    {
+      "name": "Моя коллекция",
+      "url": "/#view=saved"
+    }
+  ]
+}
