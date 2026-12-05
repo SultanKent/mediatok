@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMediaPlayer, prepareNextVideo, clearPreparedVideo, resolvedStreamUrl } from '../public/media-player.js';
+import { parseMediaLink, providerOf, providerLabel, mediaKey } from '../public/providers.js';
 
 class Element extends EventTarget {
   constructor(tag = 'div') {
@@ -403,6 +404,39 @@ test('multi-video preload reuses in-flight resolver requests and keeps neighbor 
     assert.equal(host.children[0].tagName, 'VIDEO');
   } finally {
     clearPreparedVideo();
+    media.dispose();
+  }
+});
+
+test('Bilibili links parse cleanly and mount official player.bilibili.com iframe with strict-origin referrer', async () => {
+  const parsed = parseMediaLink('https://www.bilibili.com/video/BV1ZE1eBTEx2/?spm_id_from=333');
+  assert.equal(parsed.provider, 'bilibili');
+  assert.equal(parsed.bilibiliId, 'BV1ZE1eBTEx2');
+  assert.equal(parsed.url, 'https://www.bilibili.com/video/BV1ZE1eBTEx2/');
+  assert.equal(providerOf(parsed), 'bilibili');
+  assert.equal(providerLabel('bilibili'), 'Bilibili');
+  assert.equal(mediaKey(parsed), 'bilibili:BV1ZE1eBTEx2');
+  assert.equal(parseMediaLink('https://www.bilibili.com/video/invalid'), null);
+
+  const host = new Element(), caps = [], ready = [];
+  const media = createMediaPlayer({ onCapabilities: c => caps.push(c), onReady: r => ready.push(r) });
+  try {
+    await media.mount(host, { ...parsed, title: 'Lord of the Mysteries MAD' }, { muted: true });
+    const frame = host.children[0];
+    assert.equal(frame.tagName, 'IFRAME');
+    const url = new URL(frame.src);
+    assert.equal(url.origin, 'https://player.bilibili.com');
+    assert.equal(url.pathname, '/player.html');
+    assert.equal(url.searchParams.get('bvid'), 'BV1ZE1eBTEx2');
+    assert.equal(url.searchParams.get('danmaku'), '0');
+    assert.equal(url.searchParams.get('high_quality'), '1');
+    assert.equal(frame.referrerPolicy, 'strict-origin-when-cross-origin');
+    assert.equal(caps.at(-1).externalControls, true);
+    frame.dispatchEvent(new Event('load'));
+    assert.equal(ready.length, 1);
+    assert.equal(ready[0].provider, 'bilibili');
+    assert.equal(ready[0].externalControls, true);
+  } finally {
     media.dispose();
   }
 });

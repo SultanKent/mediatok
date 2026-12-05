@@ -6,9 +6,107 @@ import { loadTikTokComments } from "../lib/tiktok-comments.mjs";
 import { INDEXNOW_KEY, renderRobotsTxt, renderSeoPage, renderSitemapXml } from "../lib/seo-pages";
 import mediatokHtml from "../public/index.html?raw";
 
+const translateCache = new Map<string, string>();
+const MAX_TRANSLATE_CACHE = 512;
+
+const TRANSLATE_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+function detectSourceLang(text: string): string {
+  if (/[\u3040-\u30ff]/.test(text)) return "ja";
+  if (/[\uac00-\ud7af]/.test(text)) return "ko";
+  if (/[\u3400-\u9fff]/.test(text)) return "zh-CN";
+  return "en";
+}
+
+async function tryGoogleGtx(clean: string): Promise<string | null> {
+  const endpoint = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ru&dt=t&q=${encodeURIComponent(clean)}`;
+  const res = await fetch(endpoint, {
+    headers: { "User-Agent": TRANSLATE_UA, Accept: "application/json,*/*" },
+    signal: AbortSignal.timeout(4000),
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as unknown[];
+  const chunks = Array.isArray(data?.[0]) ? (data[0] as unknown[]) : [];
+  const translated = chunks
+    .map((part) => (Array.isArray(part) && typeof part[0] === "string" ? part[0] : ""))
+    .join("")
+    .trim();
+  return translated || null;
+}
+
+async function tryGoogleClients5(clean: string): Promise<string | null> {
+  const endpoint = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=ru&q=${encodeURIComponent(clean)}`;
+  const res = await fetch(endpoint, {
+    headers: { "User-Agent": TRANSLATE_UA, Accept: "application/json,*/*" },
+    signal: AbortSignal.timeout(4000),
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as unknown;
+  if (Array.isArray(data)) {
+    const first = data[0];
+    if (typeof first === "string" && first.trim()) return first.trim();
+    if (Array.isArray(first) && typeof first[0] === "string" && first[0].trim()) return first[0].trim();
+  }
+  return null;
+}
+
+async function tryMyMemory(clean: string): Promise<string | null> {
+  const sl = detectSourceLang(clean);
+  const endpoint = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(`${sl}|ru`)}`;
+  const res = await fetch(endpoint, {
+    headers: { "User-Agent": TRANSLATE_UA, Accept: "application/json" },
+    signal: AbortSignal.timeout(4500),
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as { responseStatus?: number; responseData?: { translatedText?: string } };
+  const text = data?.responseData?.translatedText?.trim();
+  if (!text || data?.responseStatus === 429 || /MYMEMORY WARNING/i.test(text)) return null;
+  return text;
+}
+
+async function translateOneToRu(text: string): Promise<string> {
+  const clean = text.trim().slice(0, 500);
+  if (!clean) return "";
+  const hit = translateCache.get(clean);
+  if (hit !== undefined) return hit;
+  let translated: string | null = null;
+  for (const provider of [tryGoogleGtx, tryGoogleClients5, tryMyMemory]) {
+    try {
+      translated = await provider(clean);
+      if (translated && translated.toLowerCase() !== clean.toLowerCase()) break;
+    } catch { /* Try next translation provider. */ }
+  }
+  const result = translated || clean;
+  if (translated && translated.toLowerCase() !== clean.toLowerCase()) {
+    if (translateCache.size >= MAX_TRANSLATE_CACHE) {
+      const firstKey = translateCache.keys().next().value;
+      if (firstKey !== undefined) translateCache.delete(firstKey);
+    }
+    translateCache.set(clean, result);
+  }
+  return result;
+}
+
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/translate') {
+      if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
+      if (request.headers.get('sec-fetch-site') === 'cross-site') {
+        return Response.json({ error: 'same_origin_required' }, { status: 403 });
+      }
+      try {
+        const body = (await request.json()) as { texts?: unknown };
+        if (!Array.isArray(body?.texts) || !body.texts.length || body.texts.length > 25) {
+          return Response.json({ error: 'invalid_request' }, { status: 400 });
+        }
+        const texts = body.texts.map((t) => (typeof t === 'string' ? t.trim().slice(0, 500) : ''));
+        const translations = await Promise.all(texts.map((t) => (t ? translateOneToRu(t).catch(() => t) : Promise.resolve(''))));
+        return Response.json({ translations }, { headers: { 'Cache-Control': 'private, max-age=300' } });
+      } catch {
+        return Response.json({ error: 'translate_failed' }, { status: 502 });
+      }
+    }
     if (url.pathname.startsWith('/api/comments/')) {
       const id = /^\/api\/comments\/tiktok\/(\d{16,22})$/.exec(url.pathname)?.[1];
       if (request.method !== 'GET') return new Response(null, { status: 405 });

@@ -15,6 +15,7 @@ catalog.videos = catalog.videos.map((v) => {
   if (v.tiktokId) out.tiktokId = v.tiktokId;
   if (v.youtubeId) out.youtubeId = v.youtubeId;
   if (v.instagramId) out.instagramId = v.instagramId;
+  if (v.bilibiliId) out.bilibiliId = v.bilibiliId;
   if (v.category) out.category = v.category;
   if (v.series) out.series = v.series;
   if (v.character && v.character !== v.series) out.character = v.character;

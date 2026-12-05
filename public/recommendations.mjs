@@ -1,7 +1,7 @@
 /** Mediatok recommendations, dependency-free ES module. Input catalog is read-only. */
 const DAY = 86_400_000;
 const CACHE_KEY = 'mediatok.recommendations.v1';
-const SOURCES = {tt:'tiktok',tiktok:'tiktok',ig:'instagram',instagram:'instagram',reels:'instagram',reel:'instagram',yt:'youtube',youtube:'youtube',shorts:'youtube'};
+const SOURCES = {tt:'tiktok',tiktok:'tiktok',ig:'instagram',instagram:'instagram',reels:'instagram',reel:'instagram',yt:'youtube',youtube:'youtube',shorts:'youtube',bili:'bilibili',bilibili:'bilibili'};
 const text = v => typeof v === 'string' ? v.trim() : '';
 function num(...values) {
   for (const v of values) {
@@ -26,6 +26,7 @@ function normalize(v) {
   if (source === 'tiktok' && v.tiktokId) canonical = String(v.tiktokId);
   else if (source === 'youtube' && v.youtubeId) canonical = String(v.youtubeId);
   else if (source === 'instagram' && v.instagramId) canonical = String(v.instagramId);
+  else if (source === 'bilibili' && v.bilibiliId) canonical = String(v.bilibiliId);
   else if (url) try {
     const u = new URL(url), host = u.hostname.toLowerCase();
     if (host === 'youtu.be' || host.endsWith('.youtube.com') || host === 'youtube.com') {
@@ -34,9 +35,11 @@ function normalize(v) {
       source = 'tiktok'; canonical = u.pathname.match(/\/(?:video|player\/v1|embed\/v2)\/(\d+)/)?.[1];
     } else if (host === 'instagram.com' || host.endsWith('.instagram.com')) {
       source = 'instagram'; canonical = u.pathname.match(/\/(?:reel|reels|p)\/([^/]+)/)?.[1];
+    } else if (host === 'bilibili.com' || host.endsWith('.bilibili.com')) {
+      source = 'bilibili'; canonical = u.pathname.match(/\/video\/(BV[0-9A-Za-z]{10})/)?.[1];
     }
   } catch {}
-  const native = canonical || v.externalId || v.tiktokId || v.instagramId || v.youtubeId || v.videoId || v.nativeId || v.postId || v.shortcode || v.id;
+  const native = canonical || v.externalId || v.tiktokId || v.instagramId || v.youtubeId || v.bilibiliId || v.videoId || v.nativeId || v.postId || v.shortcode || v.id;
   if (native == null || native === '') return null;
   const nativeKey = String(native).replace(/^(tiktok|instagram|youtube|ig|yt)[-:]/i, '');
   const metrics = v.metrics || v.stats || v.statistics || {};

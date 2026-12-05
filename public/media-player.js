@@ -198,7 +198,7 @@ const NO_CAPABILITIES = Object.freeze({ play: false, seek: false, mute: false, s
 const FULL_CAPABILITIES = Object.freeze({ play: true, seek: true, mute: true, speed: true, fullscreen: true, time: true, externalControls: false });
 
 export function capabilitiesFor(provider, { externalControls = false } = {}) {
-  if (provider === 'instagram' || externalControls) return { ...NO_CAPABILITIES, fullscreen: true, externalControls: true };
+  if (provider === 'instagram' || provider === 'bilibili' || externalControls) return { ...NO_CAPABILITIES, fullscreen: true, externalControls: true };
   if (provider === 'tiktok') return { ...FULL_CAPABILITIES, speed: false };
   return { ...FULL_CAPABILITIES };
 }
@@ -273,7 +273,7 @@ export function createMediaPlayer(callbacks = {}) {
   const stopClock = () => { clearInterval(interval); interval = undefined; };
   // TikTok needs its real initial Play click, then the verified message API
   // hands playback to Mediatok without replacing the running iframe.
-  const usesExternalControls = () => provider === 'instagram' || (provider === 'tiktok' && !tiktokApiReady);
+  const usesExternalControls = () => provider === 'instagram' || provider === 'bilibili' || (provider === 'tiktok' && !tiktokApiReady);
   const needsExternalSuspension = () => usesExternalControls();
 
   function postTikTok(type, value) {
@@ -844,6 +844,55 @@ export function createMediaPlayer(callbacks = {}) {
         frame.src = source.href;
         host.append(frame);
       }
+      return;
+    }
+
+    if (provider === 'bilibili') {
+      const id = String(item?.bilibiliId || item?.externalId || parsedLink?.bilibiliId || '');
+      if (!/^BV[0-9A-Za-z]{10}$/.test(id)) {
+        desiredPlaying = false;
+        emit('onError', 'Нужна ссылка Bilibili вида bilibili.com/video/BV…');
+        return;
+      }
+      const frame = document.createElement('iframe');
+      embedFrame = frame;
+      embedAbort = new AbortController();
+      const source = new URL('https://player.bilibili.com/player.html');
+      source.searchParams.set('bvid', id);
+      source.searchParams.set('page', '1');
+      source.searchParams.set('high_quality', '1');
+      source.searchParams.set('danmaku', '0');
+      source.searchParams.set('autoplay', String(Number(!document.hidden)));
+      source.searchParams.set('muted', String(Number(settings.muted)));
+      frame.title = item.title || 'Видео Bilibili';
+      frame.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.style.cssText = 'display:block;width:100%;height:100%;border:0;background:#000';
+      externalFrameUrl = source.href;
+      desiredPlaying = false;
+      emit('onCapabilities', capabilitiesFor('bilibili', { externalControls: true }));
+      if (!isCurrent(token)) return;
+      frame.addEventListener('load', () => {
+        if (!isCurrent(token) || externalSuspended || frame.getAttribute('src') === 'about:blank') return;
+        clearTimeout(playerReadyTimeout);
+        playerReadyTimeout = undefined;
+        ready = true;
+        if (document.hidden || externalManualPause) { suspendExternal(); return; }
+        emit('onReady', { provider: 'bilibili', externalControls: true });
+      }, { signal: embedAbort.signal });
+      frame.addEventListener('error', () => {
+        if (!isCurrent(token)) return;
+        clearTimeout(playerReadyTimeout);
+        playerReadyTimeout = undefined;
+        emit('onError', 'Не удалось загрузить Bilibili. Открой оригинал или выбери следующий эдит.');
+      }, { signal: embedAbort.signal });
+      playerReadyTimeout = setTimeout(() => {
+        if (isCurrent(token) && !ready && !externalSuspended) emit('onError', 'Bilibili не ответил вовремя. Попробуй открыть оригинал.');
+      }, 15000);
+      frame.src = externalFrameUrl;
+      host.append(frame);
+      if (document.hidden || externalManualPause) suspendExternal();
       return;
     }
 

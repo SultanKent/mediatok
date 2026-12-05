@@ -7,6 +7,7 @@
 .provider-chip.active { background:#2b203c; border-color:var(--accent); color:#e3d6ff; }
 .provider-chip.active small { color:var(--accent); }
 .provider-chip[data-provider="tiktok"] svg { color:#77e4df; }
+.provider-chip[data-provider="bilibili"] svg { color:#fb7299; }
 .provider-chip[data-provider="instagram"] svg { color:#ef9fce; }
 .provider-row + .filter-row { margin-top:12px; }
 .watch-filters .provider-row { flex:1; min-width:0; margin:0; gap:5px; }
@@ -15,6 +16,7 @@
 .tile-platform { position:absolute; top:42px; left:12px; z-index:2; display:inline-flex; align-items:center; gap:4px; padding:3px 6px; border:1px solid #ffffff25; border-radius:5px; background:#120d1ae0; color:#e7def2; font-size:10px; }
 .tile-platform svg { width:12px; height:12px; }
 .tile-platform.platform-tiktok svg { color:#77e4df; }
+.tile-platform.platform-bilibili svg { color:#fb7299; }
 .tile-platform.platform-instagram svg { color:#efa6cf; }
 .tile-meta .tile-source { display:flex; flex:none; color:#b8a3cb; }
 .tile-source svg { width:16px; height:16px; }
@@ -24,7 +26,8 @@
 #external-control-note { display:flex; align-items:center; gap:6px; min-width:0; color:#c8afd9; font-size:10px; }
 #external-control-note svg { flex:none; width:14px; height:14px; color:#efa6cf; }
 .media-screen.tiktok-player iframe { pointer-events:none; }
-.media-screen.tiktok-player.native-controls iframe { pointer-events:auto; }
+.media-screen.tiktok-player.native-controls iframe,
+.media-screen.bilibili-player iframe { pointer-events:auto; }
 .media-screen.instagram-player:not(.direct-media) { overflow-y:auto; overscroll-behavior:contain; background:#fff; scrollbar-width:thin; scrollbar-color:#8e75a3 #f2f0f4; }
 .media-screen.instagram-player:not(.direct-media) .embed-mount { height:auto; min-height:100%; max-width:540px; margin-inline:auto; }
 .media-screen.instagram-player:not(.direct-media) iframe { display:block; width:100%; min-height:560px; pointer-events:auto; }
