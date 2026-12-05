@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMediaPlayer, resolvedStreamUrl } from '../public/media-player.js';
+import { createMediaPlayer, prepareNextVideo, clearPreparedVideo, resolvedStreamUrl } from '../public/media-player.js';
 
 class Element extends EventTarget {
   constructor(tag = 'div') {
@@ -373,4 +373,36 @@ test('embed-api mode and pause-cover events require actual trusted readiness/sta
     playerMessage(frame, 'onPlayerError', { errorCode: 3001 });
     assert.deepEqual(actualStates, [2, 1], 'An error/generic reportState(true) never fabricates a pause-cover state');
   } finally { media.dispose(); }
+});
+
+test('multi-video preload reuses in-flight resolver requests and keeps neighbor buffers intact', async () => {
+  const firstFetch = deferred(), secondFetch = deferred();
+  const calls = [];
+  globalThis.fetch = (url) => {
+    calls.push(url);
+    return url.includes(tt.tiktokId) ? firstFetch.promise : secondFetch.promise;
+  };
+  const tt2 = { provider: 'tiktok', tiktokId: '7691503280152792326', url: 'https://www.tiktok.com/@aguxx/video/7691503280152792326', title: 'Next' };
+  const host = new Element();
+  const media = createMediaPlayer();
+  try {
+    void prepareNextVideo(tt, { bufferMedia: true });
+    void prepareNextVideo(tt2, { bufferMedia: true });
+    assert.equal(calls.length, 2, 'Both upcoming edits start resolving ahead of swipe');
+    // User swipes onto tt BEFORE firstFetch finishes: mount must reuse firstFetch, not abort & re-fetch!
+    const mounting = media.mount(host, tt);
+    firstFetch.resolve(response(result('tiktok')));
+    await mounting;
+    assert.equal(calls.length, 2, 'In-flight preload was reused with zero duplicate network request');
+    assert.equal(host.children[0].tagName, 'VIDEO');
+    // Meanwhile tt2 finishes preloading in the background and stays warm for the next swipe!
+    secondFetch.resolve(response({ ...result('tiktok'), id: tt2.tiktokId }));
+    await new Promise(r => setTimeout(r, 0));
+    await media.mount(host, tt2);
+    assert.equal(calls.length, 2, 'Second swipe used pre-buffered video at 0 network cost');
+    assert.equal(host.children[0].tagName, 'VIDEO');
+  } finally {
+    clearPreparedVideo();
+    media.dispose();
+  }
 });

@@ -1,47 +1,84 @@
 import { parseMediaLink, providerOf } from './providers.js';
 
-let prepared = null;
+const MAX_PREPARED = 3;
+const preparedPool = new Map();
 
-export function clearPreparedVideo() {
-  const entry = prepared;
-  prepared = null;
+function disposePreparedEntry(entry) {
   if (!entry) return;
   entry.controller.abort();
   if (entry.video) {
     entry.video.removeAttribute('src');
     entry.video.load();
+    entry.video = null;
   }
 }
 
-export async function prepareNextVideo(item) {
+export function clearPreparedVideo() {
+  for (const entry of preparedPool.values()) disposePreparedEntry(entry);
+  preparedPool.clear();
+}
+
+function attachPreparedBuffer(entry) {
+  if (!entry?.stream || entry.video) return;
+  const video = document.createElement('video');
+  video.preload = 'auto';
+  video.muted = true;
+  video.playsInline = true;
+  video.src = entry.stream;
+  entry.video = video;
+}
+
+export function prepareNextVideo(item, { bufferMedia = true } = {}) {
   const provider = providerOf(item);
+  if (provider === 'youtube') {
+    if (typeof document !== 'undefined' && typeof window !== 'undefined') void loadYouTubeApi().catch(() => {});
+    return Promise.resolve();
+  }
   const id = provider === 'tiktok' ? item?.tiktokId : provider === 'instagram' ? item?.instagramId : null;
-  if (!id || prepared?.key === `${provider}:${id}`) return;
-  clearPreparedVideo();
-  const entry = { key: `${provider}:${id}`, controller: new AbortController() };
-  prepared = entry;
-  const timeout = setTimeout(() => entry.controller.abort(), 4500);
-  try {
-    const response = await fetch(`/api/media/${provider}/${encodeURIComponent(id)}`, {
-      signal: entry.controller.signal, credentials: 'same-origin', priority: 'low'
-    });
-    if (prepared !== entry) return;
-    if (!response.ok) {
-      if (response.status === 502) entry.unavailableUntil = Date.now() + 15000;
-      return;
+  if (!id) return Promise.resolve();
+  const key = `${provider}:${id}`;
+  const existing = preparedPool.get(key);
+  if (existing) {
+    preparedPool.delete(key);
+    preparedPool.set(key, existing);
+    if (bufferMedia) {
+      existing.wantsBuffer = true;
+      attachPreparedBuffer(existing);
     }
-    const result = await response.json();
-    if (prepared !== entry || result.id !== id || result.provider !== provider) return;
-    const stream = resolvedStreamUrl(result, provider);
-    if (!stream) return;
-    entry.result = result;
-    entry.video = document.createElement('video');
-    entry.video.preload = 'auto';
-    entry.video.muted = true;
-    entry.video.playsInline = true;
-    entry.video.src = stream;
-  } catch { /* Foreground playback retries any incomplete preparation. */ }
-  finally { clearTimeout(timeout); }
+    return existing.promise;
+  }
+  while (preparedPool.size >= MAX_PREPARED) {
+    const oldestKey = preparedPool.keys().next().value;
+    disposePreparedEntry(preparedPool.get(oldestKey));
+    preparedPool.delete(oldestKey);
+  }
+  const entry = { key, controller: new AbortController(), wantsBuffer: bufferMedia, settled: false, promise: null };
+  preparedPool.set(key, entry);
+  const timeout = setTimeout(() => entry.controller.abort(), 4500);
+  entry.promise = (async () => {
+    try {
+      const response = await fetch(`/api/media/${provider}/${encodeURIComponent(id)}`, {
+        signal: entry.controller.signal, credentials: 'same-origin'
+      });
+      if (preparedPool.get(key) !== entry) return;
+      if (!response.ok) {
+        if (response.status === 502) entry.unavailableUntil = Date.now() + 15000;
+        return;
+      }
+      const result = await response.json();
+      if (preparedPool.get(key) !== entry || result.id !== id || result.provider !== provider) return;
+      const stream = resolvedStreamUrl(result, provider);
+      if (!stream) return;
+      entry.result = result;
+      entry.stream = stream;
+      if (entry.wantsBuffer) attachPreparedBuffer(entry);
+    } catch { /* Foreground playback retries any incomplete preparation. */ }
+    finally {
+      entry.settled = true;
+      clearTimeout(timeout);
+    }
+  })();
+  return entry.promise;
 }
 
 // One current media player. Public original streams use the Mediatok video
@@ -566,9 +603,11 @@ export function createMediaPlayer(callbacks = {}) {
       desiredPlaying = true;
       emit('onCapabilities', { ...NO_CAPABILITIES });
       emit('onMode', { mode: 'resolving', provider: sourceProvider });
-      const warm = prepared?.key === `${sourceProvider}:${id}` ? prepared : null;
+      const warmKey = `${sourceProvider}:${id}`;
+      const warm = preparedPool.get(warmKey) || null;
       if (warm?.unavailableUntil > Date.now()) {
-        clearPreparedVideo();
+        disposePreparedEntry(warm);
+        preparedPool.delete(warmKey);
         useOfficialEmbed();
         return;
       }
@@ -576,12 +615,31 @@ export function createMediaPlayer(callbacks = {}) {
       const controller = resolverAbort;
       resolverTimeout = setTimeout(() => controller.abort(), 4500);
       try {
+        if (warm && !warm.settled && warm.promise) {
+          await Promise.race([
+            warm.promise,
+            new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error('resolver_timeout')), { once: true }))
+          ]);
+          if (!isCurrent(token)) return;
+          if (warm.unavailableUntil > Date.now()) {
+            disposePreparedEntry(warm);
+            preparedPool.delete(warmKey);
+            useOfficialEmbed();
+            return;
+          }
+        }
         let result = warm?.result;
-        if (result && resolvedStreamUrl(result, sourceProvider) && !warm.video.error) {
-          bufferedVideo = warm.video;
+        if (result && resolvedStreamUrl(result, sourceProvider) && !warm.video?.error) {
+          bufferedVideo = warm.video || null;
           warm.video = null;
-        } else result = null;
-        clearPreparedVideo();
+          preparedPool.delete(warmKey);
+        } else {
+          if (warm) {
+            disposePreparedEntry(warm);
+            preparedPool.delete(warmKey);
+          }
+          result = null;
+        }
         if (!result) {
           const response = await fetch(`/api/media/${sourceProvider}/${encodeURIComponent(id)}`, { signal: controller.signal, credentials: 'same-origin', cache: 'no-store' });
         if (!isCurrent(token)) return;
@@ -879,7 +937,7 @@ export function createMediaPlayer(callbacks = {}) {
           height: '100%',
           videoId: youtubeId,
           playerVars: {
-            autoplay: 0,
+            autoplay: Number(!document.hidden && desiredPlaying),
             controls: 0,
             color: 'white',
             hl: 'ru',

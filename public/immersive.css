@@ -41,8 +41,22 @@ body.immersive-feed #app-view {
 }
 .immersive-feed #media-screen.native-controls .embed-swipe-edge { display:block; position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:auto; }
 .immersive-feed #media-screen .media-failure { z-index:11; }
-.immersive-feed #media-screen .media-loading { z-index:4; background:#100e16; }
+.immersive-feed #media-screen .media-loading { z-index:4; background:#09080d; }
 .immersive-feed #media-screen .media-loading:not([hidden]) { pointer-events:auto; }
+.media-loading > .media-poster { opacity:.84; }
+.media-loading > .loader,
+.media-loading > span:last-child {
+ opacity:0;
+ animation:delayedLoaderFade .22s .55s forwards;
+}
+.media-loading::after {
+ content:""; position:absolute; left:0; right:0; bottom:0; height:2px;
+ background:linear-gradient(90deg,transparent,var(--accent),transparent);
+ background-size:200% 100%;
+ animation:bufferGlide 1.1s linear infinite;
+}
+@keyframes delayedLoaderFade { to { opacity:1; } }
+@keyframes bufferGlide { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
 .immersive-feed .mobile-nav { visibility:hidden }
 
 /* The iframe may report play while its own video still has no first frame. */
