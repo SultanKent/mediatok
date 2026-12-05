@@ -180,16 +180,16 @@ function providerRow(compact=false){const all=allVideos(),providers=['all','tikt
 function filterRow(){return `<div class="filter-row" aria-label="Категории">${categories.map(c=>`<button class="filter-chip ${c===category?'active':''}" data-category="${esc(c)}" aria-pressed="${c===category}">${esc(c==='Кино и сериалы'?'Кино и сериалы':c)}</button>`).join('')}</div>`;}
 function sectionTitle(title,count,action,label='Смотреть все'){return `<div class="section-title"><div><h2>${esc(title)}</h2>${count!==undefined?`<span class="count">${count}</span>`:''}</div>${action?`<button data-view="${action}">${label}</button>`:''}</div>`;}
 function empty(symbol,title,text,button='Открыть ленту',action='feed'){return `<div class="empty-state">${icon(symbol)}<h3>${esc(title)}</h3><p>${esc(text)}</p><button class="primary-button" data-view="${action}">${esc(button)}</button></div>`;}
-function videoGrid(items){return `<div class="edit-grid">${items.map(v=>{const p=providerOf(v),fallback=v.coverArt||fallbackArt(v)||'/assets/art/fata-morgana-cover.jpg';const src=!hasPoster(v)&&/^\d{16,22}$/.test(v.tiktokId)?`/api/cover/tiktok/${v.tiktokId}`:imgFor(v);return `<article class="edit-tile"><button class="edit-cover" data-video="${esc(v.id)}" style="--cover-bg:url('${esc(fallback)}')" aria-label="Смотреть: ${esc(cleanTitle(v.title))}"><img src="${esc(src)}" ${v.coverArt?`data-cover-art="${esc(v.coverArt)}" ${v.tiktokId||v.instagramId?`data-cover-provider="${p}" data-cover-id="${esc(v.tiktokId||v.instagramId)}"`:''}`:''} alt="${esc(v.character||v.series)}" loading="lazy" decoding="async" width="300" height="400"><span class="tile-category">${esc(v.category)}</span>${p!=='tiktok'?`<span class="tile-platform platform-${p}" title="${esc(providerLabel(p))}">${icon(platformIcon(v))}${esc(platformTitle(p))}</span>`:''}${v.coverArt?`<span class="art-cover-label" hidden>${esc(v.coverLabel||'Обложка фандома')}</span>`:''}<span class="cover-play">${icon('play')}</span><span class="tile-bottom"><strong>${esc(v.character||v.series||'Мой эдит')}</strong><span>${icon('play')}${v.durationSeconds?clock(v.durationSeconds):'EDIT'} <span>·</span> ${esc(v.series||'Своя история')}</span></span></button><button class="tile-save ${state.saved.includes(canonicalVideoId(v.id))?'saved':''}" data-save-video="${esc(canonicalVideoId(v.id))}" aria-label="${state.saved.includes(canonicalVideoId(v.id))?'Убрать из коллекции':'Сохранить эдит'}" aria-pressed="${state.saved.includes(canonicalVideoId(v.id))}">${icon('bookmark')}</button><div class="tile-meta"><span><strong>${esc(cleanTitle(v.title))}</strong><small>${esc(videoChannel(v))}</small></span>${p!=='tiktok'?`<span class="tile-source" title="${esc(providerLabel(p))}">${icon(platformIcon(v))}</span>`:''}</div>${v.local||v.userAdded?`<button class="remove-upload" data-remove-upload="${esc(v.id)}" aria-label="Удалить своё видео">${icon('trash')}</button>`:''}</article>`;}).join('')}</div>`;}
+function videoGrid(items){return `<div class="edit-grid">${items.map(v=>{const p=providerOf(v),fallback=v.coverArt||fallbackArt(v)||'/assets/art/fata-morgana-cover.jpg';const src=!hasPoster(v)&&/^\d{16,22}$/.test(v.tiktokId)?`/api/cover/tiktok/${v.tiktokId}`:imgFor(v);return `<article class="edit-tile"><button class="edit-cover" data-video="${esc(v.id)}" style="--cover-bg:url('${esc(fallback)}')" aria-label="Смотреть: ${esc(cleanTitle(v.title))}"><img src="${esc(src)}" referrerpolicy="no-referrer" ${v.coverArt?`data-cover-art="${esc(v.coverArt)}" ${v.tiktokId||v.instagramId?`data-cover-provider="${p}" data-cover-id="${esc(v.tiktokId||v.instagramId)}"`:''}`:''} alt="${esc(v.character||v.series)}" loading="lazy" decoding="async" width="300" height="400"><span class="tile-category">${esc(v.category)}</span>${p!=='tiktok'?`<span class="tile-platform platform-${p}" title="${esc(providerLabel(p))}">${icon(platformIcon(v))}${esc(platformTitle(p))}</span>`:''}${v.coverArt?`<span class="art-cover-label" hidden>${esc(v.coverLabel||'Обложка фандома')}</span>`:''}<span class="cover-play">${icon('play')}</span><span class="tile-bottom"><strong>${esc(v.character||v.series||'Мой эдит')}</strong><span>${icon('play')}${v.durationSeconds?clock(v.durationSeconds):'EDIT'} <span>·</span> ${esc(v.series||'Своя история')}</span></span></button><button class="tile-save ${state.saved.includes(canonicalVideoId(v.id))?'saved':''}" data-save-video="${esc(canonicalVideoId(v.id))}" aria-label="${state.saved.includes(canonicalVideoId(v.id))?'Убрать из коллекции':'Сохранить эдит'}" aria-pressed="${state.saved.includes(canonicalVideoId(v.id))}">${icon('bookmark')}</button><div class="tile-meta"><span><strong>${esc(cleanTitle(v.title))}</strong><small>${esc(videoChannel(v))}</small></span>${p!=='tiktok'?`<span class="tile-source" title="${esc(providerLabel(p))}">${icon(platformIcon(v))}</span>`:''}</div>${v.local||v.userAdded?`<button class="remove-upload" data-remove-upload="${esc(v.id)}" aria-label="Удалить своё видео">${icon('trash')}</button>`:''}</article>`;}).join('')}</div>`;}
 function worldArt(name,portrait=false){const n=norm(name);const a=catalog.art.find(a=>norm(a.work)===n&&a.kind===(portrait?'portrait':'landscape'))||artExact.get(n)||catalog.art.find(a=>norm(a.work).includes(n)||n.includes(norm(a.work)));return a?.src||imgFor((videosBySeries.get(name)||[])[0]||{});}
-function renderSidebar(){const names=['Subahibi','Reverend Insanity','Mushoku Tensei','Umineko'];$('#world-links').innerHTML=names.map(name=>`<button class="world-link" data-world="${esc(name)}"><img src="${esc(worldArt(name,true))}" alt="" width="31" height="31"><span>${esc(name)}</span><i></i></button>`).join('');$('#world-count').textContent=worldNames().length;}
+function renderSidebar(){const names=['Subahibi','Reverend Insanity','Mushoku Tensei','Umineko'];$('#world-links').innerHTML=names.map(name=>`<button class="world-link" data-world="${esc(name)}"><img src="${esc(worldArt(name,true))}" referrerpolicy="no-referrer" alt="" width="31" height="31"><span>${esc(name)}</span><i></i></button>`).join('');$('#world-count').textContent=worldNames().length;}
 function modsAside(){return `<section class="aside-mod"><span class="eyebrow">MEDIATOK LAB</span><h3>Твои правила.<br>Твоя реальность.</h3><p>Автосвайп, чистый просмотр<br>и ещё немного магии.</p><button data-action="mods">Открыть моды${icon('settings')}</button><span class="mod-orbit">✦</span></section>`;}
 function renderContext(){
  if(!['home','feed'].includes(view)){aside.hidden=true;$('.workspace').classList.add('wide');return;}
  aside.hidden=false;$('.workspace').classList.remove('wide');
  if(view==='feed'){
   const picks=Array.from({length:Math.min(5,Math.max(0,feed.length-1))},(_,i)=>feed[(activeIndex+i+1)%feed.length]);
-  aside.innerHTML=`<div class="queue-header"><span class="eyebrow">ТВОЯ ЛЕНТА</span><h2>Дальше — больше.</h2><p>${editCount(feed.length)} в этой подборке</p></div><div class="next-queue">${picks.map((v,i)=>`<button class="queue-item" data-video="${esc(v.id)}"><span class="queue-number">${i+1}</span><img src="${esc(imgFor(v))}" alt="" loading="lazy"><span><strong>${esc(cleanTitle(v.title))}</strong><small>${esc(v.series)}</small><i><span class="queue-source">${esc(platformTitle(providerOf(v)))}</span> · ${v.durationSeconds?clock(v.durationSeconds):esc(videoChannel(v))}</i></span>${icon('play')}</button>`).join('')}</div><div class="watch-preferences">${quickSwitch('autoScroll','Автопереход','down')}${quickSwitch('saver','Экономия трафика','bolt')}<button class="quick-switch" data-action="toggle-unseen" role="switch" aria-checked="${unseenOnly}">${icon('spark')}<span>Только новые для меня</span><i class="toggle"></i></button></div><div class="watch-stats"><span><strong id="watched-total">${number(state.seen.filter(id=>findVideo(id)).length)}</strong>просмотрено</span><span><strong>${number(state.saved.length)}</strong>сохранено</span><button data-action="mods">${icon('settings')}Все моды</button></div><button class="quiet-link" data-view="catalog">Открыть весь каталог ${icon('grid')}</button>`;
+  aside.innerHTML=`<div class="queue-header"><span class="eyebrow">ТВОЯ ЛЕНТА</span><h2>Дальше — больше.</h2><p>${editCount(feed.length)} в этой подборке</p></div><div class="next-queue">${picks.map((v,i)=>`<button class="queue-item" data-video="${esc(v.id)}"><span class="queue-number">${i+1}</span><img src="${esc(imgFor(v))}" referrerpolicy="no-referrer" alt="" loading="lazy"><span><strong>${esc(cleanTitle(v.title))}</strong><small>${esc(v.series)}</small><i><span class="queue-source">${esc(platformTitle(providerOf(v)))}</span> · ${v.durationSeconds?clock(v.durationSeconds):esc(videoChannel(v))}</i></span>${icon('play')}</button>`).join('')}</div><div class="watch-preferences">${quickSwitch('autoScroll','Автопереход','down')}${quickSwitch('saver','Экономия трафика','bolt')}<button class="quick-switch" data-action="toggle-unseen" role="switch" aria-checked="${unseenOnly}">${icon('spark')}<span>Только новые для меня</span><i class="toggle"></i></button></div><div class="watch-stats"><span><strong id="watched-total">${number(state.seen.filter(id=>findVideo(id)).length)}</strong>просмотрено</span><span><strong>${number(state.saved.length)}</strong>сохранено</span><button data-action="mods">${icon('settings')}Все моды</button></div><button class="quiet-link" data-view="catalog">Открыть весь каталог ${icon('grid')}</button>`;
   return;
  }
  const featured=catalog.characters.find(c=>c.name.includes('Рудеус'))||catalog.characters[0];
@@ -203,7 +203,7 @@ function renderHome(){
  if(homeFilterKey!==filterKey){homeFilterKey=filterKey;homePicks=null;}
  homePicks??=recommended(items,12);
  const last=findVideo(state.lastVideo);
- root.innerHTML=`<div class="page-intro"><div><h1>Твоя сторона интернета<span class="accent-dot">.</span></h1><p>Эдиты, которые хочется пересматривать.</p></div><span class="catalog-badge">${icon('spark')}${editCount(catalog.videos.length)}</span></div><section class="hero"><img src="${esc(artById('subahibi-hero')?.src||worldArt('Subahibi'))}" alt="Официальный арт Subahibi — Юки Минаками" fetchpriority="high"><div class="hero-content"><div class="hero-kicker">${icon('spark')} MADE FOR YOUR OBSESSION</div><h2>Всё, что ты<br>называешь <em>пиком.</em></h2><p>${worldCount(worldNames().length)}. Любимые персонажи.<br>Твоя собственная бесконечная лента.</p><div class="hero-actions"><button class="primary-button" data-action="start-home-feed">${icon('play')}Включить медиаток</button><button class="text-button" data-action="random-feed">${icon('shuffle')}Перемешать</button></div></div><span class="hero-sticker">MEDIATOK COLLECTION</span><button class="hero-caption" data-world="Subahibi">SUBAHIBI · KEROQ / FRONTWING</button></section><div class="mobile-quick-links" aria-label="Быстрые разделы"><button data-view="worlds">${icon('compass')}<span>Фандомы · ${worldNames().length}</span></button><button data-view="catalog">${icon('grid')}<span>Каталог</span></button><button data-view="saved">${icon('bookmark')}<span>Коллекция${state.saved.length?` · ${state.saved.length}`:''}</span></button></div>${last?`<button class="continue-card" data-video="${esc(last.id)}"><img src="${esc(imgFor(last))}" alt="" loading="lazy"><span><small>ПРОДОЛЖИТЬ СМОТРЕТЬ</small><strong>${esc(cleanTitle(last.title))}</strong></span>${icon('play')}</button>`:''}${sectionTitle('Выбирай настроение',undefined,'worlds',`Все фандомы (${worldNames().length})`)} ${mixCards()}${providerRow()}${filterRow()}<div class="section-title home-recommendations-title"><div><h2>${esc(category==='Все'?'На повторе':category)}</h2><span class="count">${number(items.length)}</span></div><div class="home-recommendation-actions"><button data-action="refresh-home">${icon('shuffle')} Обновить рекомендации</button><button data-view="catalog">Весь каталог</button></div></div><div id="home-recommendations">${homePicks.length?videoGrid(homePicks):empty('search','Пока тихо','Попробуй другой фильтр.','Все эдиты','catalog')}</div>`;
+ root.innerHTML=`<div class="page-intro"><div><h1>Твоя сторона интернета<span class="accent-dot">.</span></h1><p>Эдиты, которые хочется пересматривать.</p></div><span class="catalog-badge">${icon('spark')}${editCount(catalog.videos.length)}</span></div><section class="hero"><img src="${esc(artById('subahibi-hero')?.src||worldArt('Subahibi'))}" alt="Официальный арт Subahibi — Юки Минаками" fetchpriority="high"><div class="hero-content"><div class="hero-kicker">${icon('spark')} MADE FOR YOUR OBSESSION</div><h2>Всё, что ты<br>называешь <em>пиком.</em></h2><p>${worldCount(worldNames().length)}. Любимые персонажи.<br>Твоя собственная бесконечная лента.</p><div class="hero-actions"><button class="primary-button" data-action="start-home-feed">${icon('play')}Включить медиаток</button><button class="text-button" data-action="random-feed">${icon('shuffle')}Перемешать</button></div></div><span class="hero-sticker">MEDIATOK COLLECTION</span><button class="hero-caption" data-world="Subahibi">SUBAHIBI · KEROQ / FRONTWING</button></section><div class="mobile-quick-links" aria-label="Быстрые разделы"><button data-view="worlds">${icon('compass')}<span>Фандомы · ${worldNames().length}</span></button><button data-view="catalog">${icon('grid')}<span>Каталог</span></button><button data-view="saved">${icon('bookmark')}<span>Коллекция${state.saved.length?` · ${state.saved.length}`:''}</span></button></div>${last?`<button class="continue-card" data-video="${esc(last.id)}"><img src="${esc(imgFor(last))}" referrerpolicy="no-referrer" alt="" loading="lazy"><span><small>ПРОДОЛЖИТЬ СМОТРЕТЬ</small><strong>${esc(cleanTitle(last.title))}</strong></span>${icon('play')}</button>`:''}${sectionTitle('Выбирай настроение',undefined,'worlds',`Все фандомы (${worldNames().length})`)} ${mixCards()}${providerRow()}${filterRow()}<div class="section-title home-recommendations-title"><div><h2>${esc(category==='Все'?'На повторе':category)}</h2><span class="count">${number(items.length)}</span></div><div class="home-recommendation-actions"><button data-action="refresh-home">${icon('shuffle')} Обновить рекомендации</button><button data-view="catalog">Весь каталог</button></div></div><div id="home-recommendations">${homePicks.length?videoGrid(homePicks):empty('search','Пока тихо','Попробуй другой фильтр.','Все эдиты','catalog')}</div>`;
  if(!document.hidden&&!getMods().saver&&!navigator.connection?.saveData&&homePicks.length){
   warmTikTokPlayer();
   for(const pick of homePicks.slice(0,2)){
@@ -215,13 +215,15 @@ function renderHome(){
 function renderCatalog(){
  const items=ordered(allVideos().filter(matches)),pageSize=24,totalPages=Math.max(1,Math.ceil(items.length/pageSize));catalogPage=Math.min(catalogPage,totalPages);
  const start=(catalogPage-1)*pageSize;
- root.innerHTML=`<div class="page-heading catalog-heading"><div><span class="eyebrow">MEDIATOK ARCHIVE</span><h1>${query?`Поиск: «${esc(query)}»`:'Здесь есть твой следующий эдит.'}</h1><p>${editCount(items.length)} · ${worldCount(new Set(items.map(v=>v.series).filter(name=>name&&!collectionSeries.has(name))).size)}</p></div><button class="primary-button" data-action="play-results">${icon('shuffle')}Смотреть подборку</button></div>${providerRow()}${filterRow()}<div class="catalog-filters">${seriesSelect()}<select class="sort-select" id="length-select" aria-label="Длительность"><option value="all">Любая длина</option><option value="30" ${lengthFilter==='30'?'selected':''}>До 30 секунд</option><option value="60" ${lengthFilter==='60'?'selected':''}>До минуты</option><option value="long" ${lengthFilter==='long'?'selected':''}>От минуты</option></select><select class="sort-select" id="sort-select" aria-label="Сортировка эдитов"><option value="curated" ${sort==='curated'?'selected':''}>Подобрано для тебя</option><option value="short" ${sort==='short'?'selected':''}>Сначала короткие</option><option value="name" ${sort==='name'?'selected':''}>По названию</option></select><button class="filter-toggle ${unseenOnly?'active':''}" data-action="toggle-unseen" aria-pressed="${unseenOnly}">${icon('spark')}Не смотрел</button></div>${items.length?videoGrid(items.slice(start,start+pageSize)):empty('search','Эдиты не найдены','Измени фандом, длительность или поисковый запрос.','Сбросить фильтры','catalog')}${totalPages>1?`<nav class="catalog-pagination" aria-label="Страницы каталога"><button class="secondary-button" data-page="${catalogPage-1}" ${catalogPage===1?'disabled':''}>Назад</button><span>Страница <strong>${catalogPage}</strong> из ${totalPages}<small>${start+1}–${Math.min(start+pageSize,items.length)} из ${number(items.length)}</small></span><button class="secondary-button" data-page="${catalogPage+1}" ${catalogPage===totalPages?'disabled':''}>Дальше</button></nav>`:''}`;
+ const biliSearchUrl=query?`https://search.bilibili.com/video?keyword=${encodeURIComponent(`${query} MAD`)}&order=click`:'';
+ const liveSearchBtn=query?`<a class="filter-toggle bili-live-btn" href="${esc(biliSearchUrl)}" target="_blank" rel="noopener noreferrer">${icon('bilibili')}Найти на Bilibili ${icon('external')}</a>`:'';
+ root.innerHTML=`<div class="page-heading catalog-heading"><div><span class="eyebrow">MEDIATOK ARCHIVE</span><h1>${query?`Поиск: «${esc(query)}»`:'Здесь есть твой следующий эдит.'}</h1><p>${editCount(items.length)} · ${worldCount(new Set(items.map(v=>v.series).filter(name=>name&&!collectionSeries.has(name))).size)}</p></div><button class="primary-button" data-action="play-results">${icon('shuffle')}Смотреть подборку</button></div>${providerRow()}${filterRow()}<div class="catalog-filters">${seriesSelect()}<select class="sort-select" id="length-select" aria-label="Длительность"><option value="all">Любая длина</option><option value="30" ${lengthFilter==='30'?'selected':''}>До 30 секунд</option><option value="60" ${lengthFilter==='60'?'selected':''}>До минуты</option><option value="long" ${lengthFilter==='long'?'selected':''}>От минуты</option></select><select class="sort-select" id="sort-select" aria-label="Сортировка эдитов"><option value="curated" ${sort==='curated'?'selected':''}>Подобрано для тебя</option><option value="short" ${sort==='short'?'selected':''}>Сначала короткие</option><option value="name" ${sort==='name'?'selected':''}>По названию</option></select><button class="filter-toggle ${unseenOnly?'active':''}" data-action="toggle-unseen" aria-pressed="${unseenOnly}">${icon('spark')}Не смотрел</button>${liveSearchBtn}</div>${items.length?videoGrid(items.slice(start,start+pageSize)):(query?`<div class="empty-state">${icon('search')}<h3>В каталоге пока нет «${esc(query)}»</h3><p>Открой поиск на Bilibili и вставь любую ссылку <code>BV…</code> прямо в Mediatok.</p><div class="hero-actions"><a class="primary-button" href="${esc(biliSearchUrl)}" target="_blank" rel="noopener noreferrer">${icon('bilibili')}Искать на Bilibili ${icon('external')}</a><button class="secondary-button" data-action="upload">${icon('plus')}Добавить ссылку BV…</button></div></div>`:empty('search','Эдиты не найдены','Измени фандом, длительность или поисковый запрос.','Сбросить фильтры','catalog'))}${totalPages>1?`<nav class="catalog-pagination" aria-label="Страницы каталога"><button class="secondary-button" data-page="${catalogPage-1}" ${catalogPage===1?'disabled':''}>Назад</button><span>Страница <strong>${catalogPage}</strong> из ${totalPages}<small>${start+1}–${Math.min(start+pageSize,items.length)} из ${number(items.length)}</small></span><button class="secondary-button" data-page="${catalogPage+1}" ${catalogPage===totalPages?'disabled':''}>Дальше</button></nav>`:''}`;
 }
 function renderCharacters(){const list=catalog.characters.filter(c=>(category==='Все'||c.category===category)&&(!query||norm(`${c.name} ${c.originalName} ${c.series} ${c.keywords}`).includes(norm(query))));root.innerHTML=`<div class="page-heading"><span class="eyebrow">FICTION LIVES HERE</span><h1>Те самые персонажи.</h1><p>Твоя фиксация заслуживает отдельной страницы. Выбирай героя и погружайся в его мир.</p></div>${filterRow()}${list.length?`<div class="character-grid">${list.map(c=>`<button class="character-card" data-character="${c.id}"><span class="character-portrait"><img src="${esc(charImg(c))}" alt="${esc(c.name)}" loading="lazy"><span>${esc(c.category)}</span></span><strong>${esc(c.name)}</strong><small>${esc(c.series)}</small></button>`).join('')}</div>`:empty('user','Герой не найден','Выбери другую категорию.','Все персонажи','characters')}`;}
 function entityVideos(c){return c?(videosBySeries.get(c.series)||[]):[];}
 function worldEdits(items,series){return `${videoGrid(items.slice(0,24))}${items.length>24?`<button class="secondary-button world-more" data-catalog-world="${esc(series)}">Все ${editCount(items.length)} ${icon('grid')}</button>`:''}`;}
 function renderCharacter(){const c=charById(selectedCharacter);if(!c){go('characters');return;}const items=entityVideos(c),art=catalog.art.filter(a=>norm(a.work).includes(norm(c.series))||norm(c.series).includes(norm(a.work)));root.innerHTML=`<section class="character-hero"><img class="portrait" src="${esc(charImg(c))}" alt="${esc(c.name)}"><div><span class="eyebrow">${esc(c.category)} · ${esc(c.series)}</span><h1>${esc(c.name)}</h1><span class="original-name">${esc(c.originalName||'')}</span><p>${esc(c.description||'История, к которой возвращаются. Эдиты, арты и всё, что создаёт её настроение.')}</p><div class="hero-actions"><button class="primary-button" data-world-feed="${esc(c.series)}">${icon('play')}Смотреть эдиты</button><button class="secondary-button" data-save-character="${c.id}" aria-pressed="${state.characterSaved.includes(c.id)}">${icon('heart')}${state.characterSaved.includes(c.id)?'В любимых':'Любимый герой'}</button></div></div></section>${sectionTitle('Этот мир в эдитах',items.length)}${items.length?worldEdits(items,c.series):empty('play','История продолжается','Добавь свой эдит по этому персонажу.','Вся лента','feed')}${art.length?`${sectionTitle('Атмосфера и арты',art.length)}${wallpaperGrid(art)}`:''}`;}
-function renderWorlds(){const names=worldNames().filter(n=>!query||norm(n).includes(norm(query)));root.innerHTML=`<div class="page-heading"><span class="eyebrow">CHOOSE YOUR UNIVERSE</span><h1>Один клик. Другой мир.</h1><p>Визуальные новеллы, манга, аниме и кино. Всё, что делает твой медиаток твоим.</p></div><div class="world-grid">${names.map(n=>{const list=videosBySeries.get(n)||[];return `<button class="world-card" data-world="${esc(n)}"><img src="${esc(worldArt(n))}" alt="" loading="lazy" decoding="async"><div><strong>${esc(n)}</strong><small>${editCount(list.length)} · ${esc(list[0]?.category||'')}</small></div></button>`;}).join('')}</div>`;}
+function renderWorlds(){const names=worldNames().filter(n=>!query||norm(n).includes(norm(query)));root.innerHTML=`<div class="page-heading"><span class="eyebrow">CHOOSE YOUR UNIVERSE</span><h1>Один клик. Другой мир.</h1><p>Визуальные новеллы, манга, аниме и кино. Всё, что делает твой медиаток твоим.</p></div><div class="world-grid">${names.map(n=>{const list=videosBySeries.get(n)||[];return `<button class="world-card" data-world="${esc(n)}"><img src="${esc(worldArt(n))}" referrerpolicy="no-referrer" alt="" loading="lazy" decoding="async"><div><strong>${esc(n)}</strong><small>${editCount(list.length)} · ${esc(list[0]?.category||'')}</small></div></button>`;}).join('')}</div>`;}
 function renderWorld(){const items=videosBySeries.get(selectedWorld)||[];const arts=catalog.art.filter(a=>norm(a.work).includes(norm(selectedWorld))||norm(selectedWorld).includes(norm(a.work)));root.innerHTML=`<div class="page-heading"><span class="eyebrow">WELCOME TO THE FANDOM</span><h1>${esc(selectedWorld)}</h1><p>${editCount(items.length)} по твоей любимой истории.</p></div><button class="primary-button" data-world-feed="${esc(selectedWorld)}">${icon('play')}Смотреть подряд</button>${sectionTitle('В твоём фандоме',items.length)}${items.length?worldEdits(items,selectedWorld):empty('play','Эдиты ещё появятся','Пока можно рассмотреть арты этого мира.','Вся лента','feed')}${arts.length?`${sectionTitle('Арты и атмосфера',arts.length)}${wallpaperGrid(arts)}`:''}`;}
 function wallpaperGrid(items){return `<div class="wallpaper-grid ${wallKind==='Постеры'?'portraits':''}">${items.map(a=>`<article class="wallpaper-card ${wallKind==='Постеры'?'portrait':''}"><button class="wallpaper-image" data-art="${a.id}" aria-label="Рассмотреть: ${esc(a.title)}"><img src="${esc(a.src)}" alt="${esc(a.title)}" loading="lazy" width="${a.width}" height="${a.height}"><span class="resolution">${a.width} × ${a.height}</span></button><div class="wallpaper-meta"><span><strong>${esc(a.work)}</strong><small>${a.kind==='wallpaper'?'Обои':a.kind==='portrait'?'Официальный постер':a.kind==='landscape'?'Панорамный арт':'Иллюстрация'}</small></span><button data-save-art="${a.id}" aria-label="Сохранить арт" aria-pressed="${state.artSaved.includes(a.id)}" class="${state.artSaved.includes(a.id)?'saved':''}">${icon(state.artSaved.includes(a.id)?'check':'bookmark')}</button></div></article>`).join('')}</div>`;}
 function renderWallpapers(){const items=catalog.art.filter(a=>(wallKind==='Все'||(wallKind==='Обои'?a.kind==='wallpaper':wallKind==='Постеры'?a.kind==='portrait':a.kind==='landscape'||a.kind==='scene'))&&(!query||norm(`${a.work} ${a.character} ${a.title}`).includes(norm(query))));root.innerHTML=`<div class="page-heading"><span class="eyebrow">MAKE IT YOUR REALITY</span><h1>Твой экран. Твоя эстетика.</h1><p>Официальные арты, панорамы и обои. Рассмотри детали, сохрани любимое или поставь фоном Mediatok.</p></div><div class="page-controls"><div class="filter-row">${['Все','Обои','Панорамы','Постеры'].map(k=>`<button class="filter-chip ${wallKind===k?'active':''}" data-wall-kind="${k}">${k}</button>`).join('')}</div>${state.background?'<button class="secondary-button" data-action="reset-background">Сбросить фон сайта</button>':''}</div>${items.length?wallpaperGrid(items):empty('image','Ничего не нашлось','Попробуй другой фильтр.','Все арты','wallpapers')}<div class="section-title"><div><h2>Больше обоев у авторов</h2></div></div><div class="wallpaper-source-links">${catalog.wallpaperLinks.map(l=>`<a class="secondary-button" href="${esc(safeURL(l.sourceUrl||l.url))}" target="_blank" rel="noopener noreferrer">${icon('external')}${esc(l.title||l.work)}</a>`).join('')}</div>`;}
@@ -418,7 +420,7 @@ function renderFeed(){
  if(!item){root.innerHTML=`<section class="watch-page"><div class="watch-filters">${providerRow(true)}</div>${empty('play','В этой подборке пока тихо','Выбери другую платформу или измени фильтры в каталоге.','Весь каталог','catalog')}</section>`;return;}
  const provider=providerOf(item),liked=state.liked.includes(item.id),saved=state.saved.includes(item.id),mix=mixes.find(m=>m.id===activeMix),posterUrl=feedPosterSrc(item),blurFallback=!hasPoster(item)&&provider!=='tiktok';
  currentCapabilities=capabilitiesFor(provider);
- root.innerHTML=`<section class="watch-page"><div class="immersive-tools"><button class="round-tool" data-action="exit-immersive" aria-label="Выйти из полноэкранной ленты">${icon('back')}</button><div class="immersive-pill"><span class="immersive-counter">${number(activeIndex+1)} / ${number(feed.length)}</span><button data-action="shuffle-feed" aria-label="Перемешать ленту">${icon('shuffle')}</button></div><div class="immersive-right-tools"><button class="round-tool" data-action="mods" aria-label="Моды просмотра">${icon('settings')}</button><button class="round-tool" data-action="immersive-sound" aria-label="${muted?'Включить звук':'Выключить звук'}">${icon(muted?'muted':'volume')}</button></div></div><header class="watch-header"><div class="watch-tabs"><button class="active" data-action="for-you-feed">${mix?esc(mix.name):'Для тебя'}</button><button data-view="following">Мои авторы</button><button data-view="catalog">Каталог</button></div><div class="watch-header-actions"><span class="feed-count">${number(activeIndex+1)} <span>/ ${number(feed.length)}</span></span><button data-action="theater" class="round-tool ${theater?'active':''}" aria-label="${theater?'Выйти из кинорежима':'Кинорежим'}" title="Кинорежим">${icon('expand')}</button></div></header><div class="watch-filters">${providerRow(true)}<button class="watch-mix" data-action="shuffle-feed" aria-label="Перемешать ленту">${icon('shuffle')}<span>Микс</span></button></div><div class="watch-canvas"><div class="watch-stage"><div class="screen-wrap"><div class="player-topline"><span class="player-mark">M</span><span id="player-status">Загрузка</span><button data-world="${esc(item.series)}">${esc(item.series||'Мой эдит')}</button></div><div class="media-screen ${provider==='youtube'?'youtube-clean':`${provider}-player`}" id="media-screen"><div class="embed-mount" id="media-host"></div><span class="embed-swipe-edge" aria-hidden="true"></span>${['youtube','tiktok','instagram'].includes(provider)?`<button class="media-tap" id="media-tap" data-action="play" aria-label="Воспроизвести видео"></button>`:''}${provider==='tiktok'?`<div class="embed-pause-cover" id="embed-pause-cover" hidden><img class="blurred-poster" src="${esc(imgFor(item))}" alt=""><span class="embed-pause-shade" aria-hidden="true"></span><div class="embed-pause-content"><span class="embed-pause-brand">Mediatok</span><strong>Пауза</strong><button class="primary-button" data-action="resume-embed" aria-label="Продолжить видео">${icon('play')}Продолжить</button></div></div>`:''}<div class="media-loading" id="media-loading"><img class="media-poster ${blurFallback?'blurred-poster':''}" id="media-poster-img" src="${esc(posterUrl)}" data-fallback-src="${esc(imgFor(item))}" alt=""></div><div class="media-failure" id="media-failure" hidden></div></div>${playerControls(item)}</div><div class="watch-actions" aria-label="Действия с эдитом"><button class="watch-action ${liked?'liked':''}" data-action="like" aria-label="Нравится" aria-pressed="${liked}"><span>${icon('heart')}</span><small id="like-label">${liked?'Твой лайк':'Лайк'}</small></button><button class="watch-action" data-action="comments" aria-label="Комментарии"><span>${icon('message')}</span><small>Обсудить</small></button><button class="watch-action ${saved?'saved':''}" data-action="save" aria-label="Сохранить эдит" aria-pressed="${saved}"><span>${icon('bookmark')}</span><small>${saved?'Сохранено':'Сохранить'}</small></button><button class="watch-action" data-action="share" aria-label="Поделиться"><span>${icon('share')}</span><small>Поделиться</small></button><button class="watch-action" data-action="not-interested" aria-label="Не интересно"><span>${icon('close')}</span><small>Не моё</small></button></div><div class="watch-navigation"><button data-action="prev" aria-label="Предыдущий эдит" title="Предыдущий · ↑">${icon('up')}</button><button data-action="next" aria-label="Следующий эдит" title="Следующий · ↓">${icon('down')}</button></div></div><div class="watch-details" id="watch-details"><div class="watch-caption"><div class="eyebrow"><button class="caption-world-chip" data-world="${esc(item.series)}">✦ ${esc(item.series||'Мой эдит')}</button><span>·</span><span>${esc(item.category)}</span></div><h1>${esc(cleanTitle(item.title))}</h1></div><div class="watch-creator"><span class="creator-initial">${esc(videoChannel(item).charAt(0))}</span><div><strong>${esc(videoChannel(item))}</strong>${item.url?`<a href="${esc(safeURL(item.url))}" target="_blank" rel="noopener noreferrer">${provider==='tiktok'?'Оригинал':`${icon(platformIcon(item))}${esc(providerLabel(provider))}`} ${icon('external')}</a>`:'<small>Твой эдит · на этом устройстве</small>'}</div>${!item.local&&item.channelUrl?`<button class="follow-button" data-action="follow" aria-pressed="${state.following.includes(channelKey(item))}">${state.following.includes(channelKey(item))?'Вы подписаны':'Подписаться'}</button>`:''}<button class="caption-mods" data-action="mods" aria-label="Моды просмотра">${icon('settings')}</button></div></div></div><div class="feed-hint"><kbd>↑</kbd><kbd>↓</kbd> листать <kbd>Space</kbd> пауза <kbd>M</kbd> звук <button data-action="shortcuts">Все клавиши</button></div></section>`;
+ root.innerHTML=`<section class="watch-page"><div class="immersive-tools"><button class="round-tool" data-action="exit-immersive" aria-label="Выйти из полноэкранной ленты">${icon('back')}</button><div class="immersive-pill"><span class="immersive-counter">${number(activeIndex+1)} / ${number(feed.length)}</span><button data-action="shuffle-feed" aria-label="Перемешать ленту">${icon('shuffle')}</button></div><div class="immersive-right-tools"><button class="round-tool" data-action="mods" aria-label="Моды просмотра">${icon('settings')}</button><button class="round-tool" data-action="immersive-sound" aria-label="${muted?'Включить звук':'Выключить звук'}">${icon(muted?'muted':'volume')}</button></div></div><header class="watch-header"><div class="watch-tabs"><button class="active" data-action="for-you-feed">${mix?esc(mix.name):'Для тебя'}</button><button data-view="following">Мои авторы</button><button data-view="catalog">Каталог</button></div><div class="watch-header-actions"><span class="feed-count">${number(activeIndex+1)} <span>/ ${number(feed.length)}</span></span><button data-action="theater" class="round-tool ${theater?'active':''}" aria-label="${theater?'Выйти из кинорежима':'Кинорежим'}" title="Кинорежим">${icon('expand')}</button></div></header><div class="watch-filters">${providerRow(true)}<button class="watch-mix" data-action="shuffle-feed" aria-label="Перемешать ленту">${icon('shuffle')}<span>Микс</span></button></div><div class="watch-canvas"><div class="watch-stage"><div class="screen-wrap"><div class="player-topline"><span class="player-mark">M</span><span id="player-status">Загрузка</span><button data-world="${esc(item.series)}">${esc(item.series||'Мой эдит')}</button></div><div class="media-screen ${provider==='youtube'?'youtube-clean':`${provider}-player`}" id="media-screen"><div class="embed-mount" id="media-host"></div><span class="embed-swipe-edge" aria-hidden="true"></span>${['youtube','tiktok','instagram'].includes(provider)?`<button class="media-tap" id="media-tap" data-action="play" aria-label="Воспроизвести видео"></button>`:''}${provider==='tiktok'?`<div class="embed-pause-cover" id="embed-pause-cover" hidden><img class="blurred-poster" src="${esc(imgFor(item))}" alt=""><span class="embed-pause-shade" aria-hidden="true"></span><div class="embed-pause-content"><span class="embed-pause-brand">Mediatok</span><strong>Пауза</strong><button class="primary-button" data-action="resume-embed" aria-label="Продолжить видео">${icon('play')}Продолжить</button></div></div>`:''}<div class="media-loading" id="media-loading"><img class="media-poster ${blurFallback?'blurred-poster':''}" id="media-poster-img" src="${esc(posterUrl)}" referrerpolicy="no-referrer" data-fallback-src="${esc(imgFor(item))}" alt=""></div><div class="media-failure" id="media-failure" hidden></div></div>${playerControls(item)}</div><div class="watch-actions" aria-label="Действия с эдитом"><button class="watch-action ${liked?'liked':''}" data-action="like" aria-label="Нравится" aria-pressed="${liked}"><span>${icon('heart')}</span><small id="like-label">${liked?'Твой лайк':'Лайк'}</small></button><button class="watch-action" data-action="comments" aria-label="Комментарии"><span>${icon('message')}</span><small>Обсудить</small></button><button class="watch-action ${saved?'saved':''}" data-action="save" aria-label="Сохранить эдит" aria-pressed="${saved}"><span>${icon('bookmark')}</span><small>${saved?'Сохранено':'Сохранить'}</small></button><button class="watch-action" data-action="share" aria-label="Поделиться"><span>${icon('share')}</span><small>Поделиться</small></button><button class="watch-action" data-action="not-interested" aria-label="Не интересно"><span>${icon('close')}</span><small>Не моё</small></button></div><div class="watch-navigation"><button data-action="prev" aria-label="Предыдущий эдит" title="Предыдущий · ↑">${icon('up')}</button><button data-action="next" aria-label="Следующий эдит" title="Следующий · ↓">${icon('down')}</button></div></div><div class="watch-details" id="watch-details"><div class="watch-caption"><div class="eyebrow"><button class="caption-world-chip" data-world="${esc(item.series)}">✦ ${esc(item.series||'Мой эдит')}</button><span>·</span><span>${esc(item.category)}</span></div><h1>${esc(cleanTitle(item.title))}</h1></div><div class="watch-creator"><span class="creator-initial">${esc(videoChannel(item).charAt(0))}</span><div><strong>${esc(videoChannel(item))}</strong>${item.url?`<a href="${esc(safeURL(item.url))}" target="_blank" rel="noopener noreferrer">${provider==='tiktok'?'Оригинал':`${icon(platformIcon(item))}${esc(providerLabel(provider))}`} ${icon('external')}</a>`:'<small>Твой эдит · на этом устройстве</small>'}</div>${!item.local&&item.channelUrl?`<button class="follow-button" data-action="follow" aria-pressed="${state.following.includes(channelKey(item))}">${state.following.includes(channelKey(item))?'Вы подписаны':'Подписаться'}</button>`:''}<button class="caption-mods" data-action="mods" aria-label="Моды просмотра">${icon('settings')}</button></div></div></div><div class="feed-hint"><kbd>↑</kbd><kbd>↓</kbd> листать <kbd>Space</kbd> пауза <kbd>M</kbd> звук <button data-action="shortcuts">Все клавиши</button></div></section>`;
  const posterImg=$('#media-poster-img');
  if(posterImg)posterImg.addEventListener('error',()=>{if(posterImg.dataset.fallbackDone)return;posterImg.dataset.fallbackDone='1';posterImg.classList.add('blurred-poster');posterImg.src=posterImg.dataset.fallbackSrc;},{once:true});
  applyPlayerCapabilities(currentCapabilities);
@@ -686,21 +688,24 @@ function timeAgo(ts){
  if(sec<172800)return 'вчера';
  return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 }
+function isSafeMediaImg(src){
+ return typeof src==='string'&&(src.startsWith('/assets/')||/^https:\/\/i[0-2]\.hdslb\.com\/bfs\//.test(src));
+}
 function formatCommentBody(raw,emotes){
  const text=String(raw||'');
  if(!text.trim())return {html:'',emoteOnly:false};
  const map={...BILI_EMOTE_MAP,...(emotes&&typeof emotes==='object'?emotes:{})};
  const tokens=text.match(/\[[^\]\s]{1,24}\]/g)||[];
- const validTokens=tokens.filter(t=>typeof map[t]==='string'&&map[t].startsWith('/assets/'));
+ const validTokens=tokens.filter(t=>isSafeMediaImg(map[t]));
  const onlyEmotes=validTokens.length>0&&validTokens.length===tokens.length&&!text.replace(/\[[^\]\s]{1,24}\]/g,'').trim();
  if(onlyEmotes){
   const big=validTokens.length===1?' comment-emote-solo':'';
-  const imgs=validTokens.slice(0,8).map(t=>`<img class="comment-emote comment-emote-big${big}" src="${esc(map[t])}" alt="${esc(t)}" loading="lazy">`).join('');
+  const imgs=validTokens.slice(0,8).map(t=>`<img class="comment-emote comment-emote-big${big}" src="${esc(map[t])}" referrerpolicy="no-referrer" alt="${esc(t)}" loading="lazy">`).join('');
   return {html:`<div class="comment-emote-row">${imgs}</div>`,emoteOnly:true};
  }
  let html=esc(text).replace(/\[[^\]\s]{1,24}\]/g,m=>{
   const src=map[m];
-  return typeof src==='string'&&src.startsWith('/assets/')?`<img class="comment-emote" src="${esc(src)}" alt="${esc(m)}" loading="lazy">`:m;
+  return isSafeMediaImg(src)?`<img class="comment-emote" src="${esc(src)}" referrerpolicy="no-referrer" alt="${esc(m)}" loading="lazy">`:m;
  });
  html=html.replace(/(^|\s)(@[\p{L}\p{N}_.]{1,40})/gu,'$1<span class="comment-mention">$2</span>');
  return {html,emoteOnly:false};
@@ -712,12 +717,27 @@ async function loadArchiveShard(shard){
  archiveShardCache.set(shard,req);
  return req;
 }
-async function readComments(provider,id){
+async function readComments(provider,id,item){
  const cacheKey=`${provider}:${id}`;
  if(liveCommentsCache.has(cacheKey))return liveCommentsCache.get(cacheKey);
  if(provider==='bilibili'){
   const archive=await loadArchiveShard('bilibili');
-  const res={comments:Array.isArray(archive?.[id])?archive[id]:[],archived:true,provider:'bilibili'};
+  if(Array.isArray(archive?.[id])&&archive[id].length){
+   const res={comments:archive[id],archived:true,provider:'bilibili'};
+   liveCommentsCache.set(cacheKey,res);
+   return res;
+  }
+  const aid=item?.bilibiliAid;
+  if(aid&&/^\d{1,18}$/.test(String(aid))){
+   const response=await fetch(`/api/comments/bilibili/${encodeURIComponent(String(aid))}`,{signal:AbortSignal.timeout(7000)});
+   if(response.ok){
+    const data=await response.json();
+    const res={comments:Array.isArray(data?.comments)?data.comments:[],provider:'bilibili',live:true};
+    liveCommentsCache.set(cacheKey,res);
+    return res;
+   }
+  }
+  const res={comments:[],provider:'bilibili'};
   liveCommentsCache.set(cacheKey,res);
   return res;
  }
@@ -767,10 +787,10 @@ function renderCommentCard({cid,author,text='',textRu='',emotes=null,sticker=nul
  const body=formatCommentBody(activeText,emotes);
  const stickerHtml=sticker&&typeof sticker.img==='string'&&sticker.img.startsWith('/assets/')
   ?`<div class="comment-sticker-card"><img src="${esc(sticker.img)}" alt="${esc(sticker.label||'Стикер')}" loading="lazy"><span>${esc(sticker.label||'')}</span></div>`:'';
- const staticPics=Array.isArray(pictures)?pictures.filter(p=>typeof p==='string'&&p.startsWith('/assets/')):[];
+ const staticPics=Array.isArray(pictures)?pictures.filter(isSafeMediaImg):[];
  const localPids=Array.isArray(photoIds)?photoIds.filter(p=>typeof p==='string'&&p):[];
  const photosHtml=(staticPics.length||localPids.length)?`<div class="comment-photos">${
-  staticPics.map(src=>`<button type="button" class="comment-photo-btn" data-zoom-src="${esc(src)}" aria-label="Открыть фото"><img src="${esc(src)}" alt="Фото в комментарии" loading="lazy"></button>`).join('')+
+  staticPics.map(src=>`<button type="button" class="comment-photo-btn" data-zoom-src="${esc(src)}" aria-label="Открыть фото"><img src="${esc(src)}" referrerpolicy="no-referrer" alt="Фото в комментарии" loading="lazy"></button>`).join('')+
   localPids.map(pid=>`<button type="button" class="comment-photo-btn" data-photo-id="${esc(pid)}" aria-label="Открыть фото"><img data-idb-photo="${esc(pid)}" alt="Фото в комментарии" loading="lazy"></button>`).join('')
  }</div>`:'';
  return `<article class="comment-card ${isMe?'comment-mine':''}"><span class="comment-avatar" style="background:${isMe?'linear-gradient(135deg,#d9bfff,#8d67e8)':avatarStyle(author)}">${esc(avatarGlyph(author))}</span><div class="comment-body"><div class="comment-meta"><strong>${esc(author)}</strong>${isMe?`<span class="comment-me-badge">Вы</span><time>${esc(timeAgo(at))}</time>`:''}${showRu&&translatedText?'<span class="comment-tr-tag">Перевод</span>':''}</div>${body.html?(body.emoteOnly?body.html:`<p class="comment-text">${body.html}</p>`):''}${stickerHtml}${photosHtml}<div class="comment-actions"><button type="button" data-reply-author="${esc(author)}">Ответить</button>${translatable?`<button type="button" class="comment-tr-btn ${showRu&&translatedText?'active':''}" data-toggle-tr="${esc(cid)}">${icon('globe')}${showRu&&translatedText?'Оригинал':'Перевести'}</button>`:''}${isMe&&deleteIdx>=0?`<button type="button" class="comment-delete" data-delete-comment="${deleteIdx}">Удалить</button>`:''}</div></div><button type="button" class="comment-like ${liked?'liked':''}" data-like-comment="${esc(cid)}" aria-label="Нравится комментарий" aria-pressed="${liked}">${icon('heart')}${liked?'<small>1</small>':''}</button></article>`;
@@ -886,7 +906,7 @@ function showComments(){
    </div>
   </div>
   <div class="comments-context">
-   <img src="${esc(posterUrl)}" data-fallback-src="${esc(imgFor(item))}" alt="" id="comments-ctx-img">
+   <img src="${esc(posterUrl)}" referrerpolicy="no-referrer" data-fallback-src="${esc(imgFor(item))}" alt="" id="comments-ctx-img">
    <div class="comments-context-info">
     <span class="comments-fandom">✦ ${esc(item.series||'Эдит')}${provider==='bilibili'?' · Bilibili':''}</span>
     <strong>${esc(cleanTitle(item.title))}</strong>
@@ -917,7 +937,7 @@ function showComments(){
   </div>
   <div class="comment-lightbox" id="comment-lightbox" hidden>
    <button type="button" class="lightbox-close" data-close-lightbox aria-label="Закрыть фото">${icon('close')}</button>
-   <img id="comment-lightbox-img" alt="Фото из комментария">
+   <img id="comment-lightbox-img" referrerpolicy="no-referrer" alt="Фото из комментария">
   </div>`,false,'comments');
  const ctxImg=$('#comments-ctx-img');
  if(ctxImg)ctxImg.addEventListener('error',()=>{if(ctxImg.dataset.done)return;ctxImg.dataset.done='1';ctxImg.src=ctxImg.dataset.fallbackSrc;},{once:true});
@@ -971,20 +991,41 @@ function showComments(){
    if(sendBtn)sendBtn.disabled=false;
   }
  };
+ const autoTranslateBilibili=async()=>{
+  if(provider!=='bilibili'||!sourceList.length)return;
+  const need=allForeignTexts().filter(f=>!translationCache.has(f.text));
+  if(!need.length){
+   allForeignTexts().forEach(f=>translatedIds.add(f.cid));
+   if(source?.isConnected)repaintComments();
+   return;
+  }
+  translatingAll=true;syncTranslateBtn();
+  try{
+   await translateBatch(need.map(f=>f.text));
+   allForeignTexts().forEach(f=>{if(translationCache.has(f.text))translatedIds.add(f.cid);});
+  }catch{/* Keep original Chinese comments if translator temporarily unavailable. */}
+  finally{
+   translatingAll=false;
+   if(source?.isConnected)repaintComments();
+  }
+ };
  if(id&&!cachedSource){
-  readComments(provider,id)
+  readComments(provider,id,item)
    .then(({comments})=>{
     if(!source?.isConnected)return;
     sourceList=Array.isArray(comments)?comments:[];
     seedPretranslated(sourceList);
     source.innerHTML=renderSource(sourceList);
     updateTotal();
+    void autoTranslateBilibili();
    }).catch(()=>{
     if(!source?.isConnected)return;
     sourceList=[];source.innerHTML='';
     if(!currentComments(key).length)$('#comments-empty-slot').innerHTML=commentEmptyState('Внешние комментарии сейчас недоступны, но ты можешь оставить заметку, стикер или фото.');
     updateTotal();
    });
+ }else if(cachedSource&&provider==='bilibili'){
+  void autoTranslateBilibili();
  }
  $('#dialog-content').onclick=async e=>{
   const closeLb=e.target.closest('[data-close-lightbox]');
@@ -1177,7 +1218,7 @@ if(action==='exit-immersive'){
 }
 if(action==='fullscreen'||action==='theater'){await toggleImmersive();return;}
 if(action==='immersive-sound'){$('#mute-control')?.click();el.innerHTML=icon(muted?'muted':'volume');el.setAttribute('aria-label',muted?'Включить звук':'Выключить звук');return;}
-if(action==='install-app'){location.assign('/install.html');return;}if(action==='start-home-feed')go('feed',{keepFilter:true});if(action==='refresh-home'&&view==='home'){refreshHome();$('[data-action="refresh-home"]')?.focus({preventScroll:true});toast('Подборка обновилась');}if(action==='format'){widePlayer=!widePlayer;updateNav();el.textContent=widePlayer?'16:9':'9:16';}if(action==='random-feed'){go('feed',{pool:shuffled(allVideos().filter(v=>!state.hidden.includes(v.id)))});}if(action==='shuffle-feed'){feed=shuffled(feed);activeIndex=0;renderFeed();toast('Новая последовательность эдитов');}if(action==='for-you-feed'){go('feed');}if(action==='play-results'){const pool=shuffled(allVideos().filter(matches));go('feed',{pool,keepFilter:true});}if(action==='toggle-unseen'){unseenOnly=!unseenOnly;catalogPage=1;if(view==='feed'){feed=activeMix?recommendationPool():forYouQueue();activeIndex=0;renderFeed();}else{renderCatalog();bindDynamic();}setHash();}if(action==='not-interested'&&current()){const id=current().id;state.hidden=[...new Set([...state.hidden,id])];persist();feed=feed.filter(v=>v.id!==id);activeIndex=Math.min(activeIndex,Math.max(0,feed.length-1));renderFeed();toast('Этот эдит скрыт из рекомендаций');}if(action==='reset-hidden'){state.hidden=[];persist();if(view==='profile')renderProfile();toast('Скрытые эдиты возвращены в рекомендации');}if(action==='reload')location.reload();if(action==='mods')openMods();if(action==='next')navigate(1);if(action==='prev')navigate(-1);if(action==='shuffle'&&feed.length>1){activeIndex=(activeIndex+1+Math.floor(Math.random()*(feed.length-1)))%feed.length;renderFeed();}if(action==='resume-embed'&&currentPlayerMode==='embed-api'&&currentEmbedState===2){await media.resume();return;}if(action==='play'&&currentCapabilities.play){media.toggle();}if(action==='mute'&&currentCapabilities.mute){muted=!muted;media.setMuted(muted);const b=$('#mute-control');if(b){b.innerHTML=icon(muted?'muted':'volume');b.setAttribute('aria-label',muted?'Включить звук':'Выключить звук');}}if(action==='speed'&&currentCapabilities.speed){const rates=[.5,.75,1,1.25,1.5,2];setMod('speed',rates[(rates.indexOf(getMods().speed)+1)%rates.length]);toast(`Скорость ${getMods().speed}×`);}if(action==='like'&&current()){toggle('liked',current().id);updateFeedActions();}if(action==='save'&&current()){toggle('saved',current().id);updateFeedActions();toast(state.saved.includes(current().id)?'Эдит в твоей коллекции':'Убрано из коллекции');}if(action==='follow'&&current()&&channelKey(current())){toggle('following',channelKey(current()));updateFeedActions();toast(state.following.includes(channelKey(current()))?'Автор в твоих подписках':'Подписка отменена');}if(action==='comments')showComments();if(action==='share')showShare();if(action==='native-share')nativeShare();if(action==='copy-link')copyLink();if(action==='upload')showUpload();if(action==='save-upload')saveUpload();if(action==='save-link')saveLink();if(action==='close-dialog')dialog.close();if(action==='edit-profile')showEditProfile();if(action==='about')showAbout();if(action==='shortcuts')showShortcuts();if(action==='retry')mountCurrent();if(action==='more'){const y=scrollY;shown+=18;renderCatalog();bindDynamic();window.scrollTo({top:y,behavior:'instant'});}if(action==='reset-background'){state.background='';persist();applyBackground();renderWallpapers();toast('Основная тема возвращена');}});
+if(action==='install-app'){location.assign('/install.html');return;}if(action==='start-home-feed')go('feed',{keepFilter:true});if(action==='refresh-home'&&view==='home'){refreshHome();$('[data-action="refresh-home"]')?.focus({preventScroll:true});toast('Подборка обновилась');}if(action==='format'){widePlayer=!widePlayer;updateNav();el.textContent=widePlayer?'16:9':'9:16';}if(action==='random-feed'){go('feed',{pool:shuffled(allVideos().filter(v=>!state.hidden.includes(v.id)))});}if(action==='shuffle-feed'){feed=shuffled(feed);activeIndex=0;renderFeed();toast('Новая последовательность эдитов');}if(action==='for-you-feed'){go('feed');}if(action==='play-results'){const pool=shuffled(allVideos().filter(matches));go('feed',{pool,keepFilter:true});}if(action==='toggle-unseen'){unseenOnly=!unseenOnly;catalogPage=1;if(view==='feed'){feed=activeMix?recommendationPool():forYouQueue();activeIndex=0;renderFeed();}else{renderCatalog();bindDynamic();}setHash();}if(action==='not-interested'&&current()){const id=current().id;state.hidden=[...new Set([...state.hidden,id])];persist();feed=feed.filter(v=>v.id!==id);activeIndex=Math.min(activeIndex,Math.max(0,feed.length-1));renderFeed();toast('Этот эдит скрыт из рекомендаций');}if(action==='reset-hidden'){state.hidden=[];persist();if(view==='profile')renderProfile();toast('Скрытые эдиты возвращены в рекомендации');}if(action==='reload')location.reload();if(action==='mods')openMods();if(action==='next')navigate(1);if(action==='prev')navigate(-1);if(action==='shuffle'&&feed.length>1){activeIndex=(activeIndex+1+Math.floor(Math.random()*(feed.length-1)))%feed.length;renderFeed();}if(action==='resume-embed'&&currentPlayerMode==='embed-api'&&currentEmbedState===2){await media.resume();return;}if(action==='play'&&currentCapabilities.play){media.toggle();}if(action==='mute'&&currentCapabilities.mute){muted=!muted;media.setMuted(muted);const b=$('#mute-control');if(b){b.innerHTML=icon(muted?'muted':'volume');b.setAttribute('aria-label',muted?'Включить звук':'Выключить звук');}}if(action==='speed'&&currentCapabilities.speed){const rates=[.5,.75,1,1.25,1.5,2];setMod('speed',rates[(rates.indexOf(getMods().speed)+1)%rates.length]);toast(`Скорость ${getMods().speed}×`);}if(action==='like'&&current()){toggle('liked',current().id);updateFeedActions();}if(action==='save'&&current()){toggle('saved',current().id);updateFeedActions();toast(state.saved.includes(current().id)?'Эдит в твоей коллекции':'Убрано из коллекции');}if(action==='follow'&&current()&&channelKey(current())){toggle('following',channelKey(current()));updateFeedActions();toast(state.following.includes(channelKey(current()))?'Автор в твоих подписках':'Подписка отменена');}if(action==='comments')showComments();if(action==='share')showShare();if(action==='native-share')nativeShare();if(action==='copy-link')copyLink();if(action==='upload')showUpload();if(action==='save-upload')saveUpload();if(action==='save-link')saveLink();if(action==='close-dialog')dialog.close();if(action==='edit-profile')showEditProfile();if(action==='about')showAbout();if(action==='shortcuts')showShortcuts();if(action==='retry')mountCurrent();if(action==='more'){const y=scrollY;shown+=18;renderCatalog();bindDynamic();window.scrollTo({top:y,behavior:'instant'});}if(action==='bili-live-search'){void runLiveBilibiliSearch(el);return;}if(action==='reset-background'){state.background='';persist();applyBackground();renderWallpapers();toast('Основная тема возвращена');}});
 $('#search-clear')?.addEventListener('click',()=>{clearTimeout(searchTimer);$('#search').value='';syncSearchClear();if(query){query='';catalogPage=1;if(view==='catalog'){renderCatalog();bindDynamic();setHash();}else renderView();}$('#search').focus();});
 $('#search-form').addEventListener('submit',e=>{e.preventDefault();clearTimeout(searchTimer);doSearch($('#search').value);$('#search').blur();});$('#search').addEventListener('input',()=>{syncSearchClear();clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if($('#search').value.trim())doSearch($('#search').value);else if(view==='catalog'){query='';catalogPage=1;renderCatalog();bindDynamic();setHash();}},300);});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,[contenteditable="true"]')||document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&immersive){$('[data-action="exit-immersive"]')?.click();return;}if(e.key==='Escape'&&theater){theater=false;updateNav();return;}if(e.key==='/'){e.preventDefault();$('#search').focus();return;}if(view!=='feed')return;if(e.key==='ArrowDown'){e.preventDefault();navigate(1);}if(e.key==='ArrowUp'){e.preventDefault();navigate(-1);}if(e.code==='Space'&&currentCapabilities.play&&!e.target.closest('button')){e.preventDefault();media.toggle();}if(e.key.toLowerCase()==='m')$('[data-action="mute"]')?.click();if(e.key.toLowerCase()==='l')$('[data-action="like"]')?.click();if(e.key.toLowerCase()==='c')setMod('clearMode',!getMods().clearMode);});
@@ -1212,6 +1253,101 @@ function attachMetrics(metrics){
  }
  return true;
 }
+function expandBilibiliPic(raw){
+ const s=String(raw||'');
+ const m=/^([0-2]):(.+)$/.exec(s);
+ if(m)return `https://i${m[1]}.hdslb.com/bfs/archive/${m[2]}@480w_300h_1c.webp`;
+ if(/^https:\/\/i[0-2]\.hdslb\.com\/bfs\//.test(s))return s;
+ return '';
+}
+function mergeBilibiliRecords(records){
+ if(!Array.isArray(records)||!records.length)return 0;
+ const existing=new Set(catalog.videos.map(v=>v.bilibiliId).filter(Boolean));
+ let added=0;
+ for(const rec of records){
+  if(!rec||!/^BV[0-9A-Za-z]{10}$/.test(rec.bilibiliId||'')||existing.has(rec.bilibiliId))continue;
+  existing.add(rec.bilibiliId);
+  catalog.videos.push(rec);
+  added++;
+ }
+ if(added){
+  indexCatalog();
+  renderSidebar();
+  scheduleSearchPrep();
+ }
+ return added;
+}
+let biliCatalogPromise=null,biliCatalogLoaded=false;
+const liveBiliPages=new Map();
+async function loadBilibiliCatalog(){
+ if(biliCatalogLoaded)return;
+ if(!biliCatalogPromise){
+  biliCatalogPromise=fetch('/bilibili-catalog.json',{signal:AbortSignal.timeout(12000)})
+   .then(r=>r.ok?r.json():null)
+   .then(pack=>{
+    biliCatalogLoaded=true;
+    if(!pack||!Array.isArray(pack.items))return 0;
+    const sArr=Array.isArray(pack.series)?pack.series:[],cArr=Array.isArray(pack.categories)?pack.categories:[];
+    const built=[];
+    for(const r of pack.items){
+     const bvid=String(r[0]||'');
+     if(!/^BV[0-9A-Za-z]{10}$/.test(bvid))continue;
+     const series=sArr[r[3]]||'Аниме',cat=cArr[r[4]]||'Аниме',author=String(r[5]||'Bilibili UP'),mid=Number(r[6])||0;
+     const dur=Number(r[7])||null,poster=expandBilibiliPic(r[8]),views=Number(r[9])||0,favs=Number(r[10])||0;
+     built.push({
+      id:`bilibili-${bvid}`,provider:'bilibili',externalId:bvid,bilibiliId:bvid,bilibiliAid:Number(r[1])||0,
+      url:`https://www.bilibili.com/video/${bvid}/`,title:String(r[2]||`${series} · Bilibili MAD`),
+      series,character:series,category:cat,channel:author,channelUrl:mid?`https://space.bilibili.com/${mid}`:'',
+      poster:poster||null,durationSeconds:dur,tags:[series,'Bilibili','MAD'],
+      metrics:views?{plays:views,likes:favs*2,bookmarks:favs}:undefined,
+     });
+    }
+    return mergeBilibiliRecords(built);
+   }).catch(()=>{biliCatalogLoaded=true;return 0;});
+ }
+ return biliCatalogPromise;
+}
+async function runLiveBilibiliSearch(btn){
+ const q=query.trim();if(!q)return;
+ const nextPage=(liveBiliPages.get(q.toLowerCase())||0)+1;
+ if(nextPage>5){toast('Показаны все 5 страниц живого поиска Bilibili по этому запросу.');return;}
+ if(btn){btn.disabled=true;btn.innerHTML=`${icon('bilibili')}Ищем на Bilibili…`;}
+ try{
+  const res=await fetch(`/api/bilibili/search?q=${encodeURIComponent(q)}&page=${nextPage}`,{signal:AbortSignal.timeout(9000)});
+  if(!res.ok)throw new Error('search_failed');
+  const data=await res.json();
+  const list=Array.isArray(data?.items)?data.items:[];
+  liveBiliPages.set(q.toLowerCase(),nextPage);
+  const built=list.map(x=>({
+   id:`bilibili-${x.bvid}`,provider:'bilibili',externalId:x.bvid,bilibiliId:x.bvid,bilibiliAid:Number(x.aid)||0,
+   url:`https://www.bilibili.com/video/${x.bvid}/`,title:String(x.title||q),
+   series:q,character:q,category:'Аниме',channel:String(x.author||'Bilibili UP'),
+   channelUrl:x.mid?`https://space.bilibili.com/${x.mid}`:'',poster:x.poster||null,
+   durationSeconds:x.durationSeconds||null,tags:[q,'Bilibili','MAD'],keywords:`${q} bilibili`,
+   metrics:x.play?{plays:x.play,likes:(x.fav||0)*2,bookmarks:x.fav||0}:undefined,
+  }));
+  const added=mergeBilibiliRecords(built);
+  ensureSearchPrepared();
+  if(added){
+   catalogPage=1;
+   renderCatalog();bindDynamic();
+   toast(`Добавлено ${editCount(added)} с Bilibili по запросу «${q}»`);
+  }else toast('Новых эдитов на этой странице Bilibili не нашлось');
+ }catch{
+  toast('Не удалось подключиться к живому поиску Bilibili');
+  if(view==='catalog'){renderCatalog();bindDynamic();}
+ }
+}
+function refreshBadgesAfterBiliLoad(){
+ const badge=$('.catalog-badge',root);
+ if(badge)badge.innerHTML=`${icon('spark')}${editCount(catalog.videos.length)}`;
+ const biliCount=allVideos().filter(v=>providerOf(v)==='bilibili').length;
+ $$('.provider-chip[data-provider="bilibili"] small').forEach(el=>{el.textContent=number(biliCount);});
+ $$('.provider-chip[data-provider="all"] small').forEach(el=>{el.textContent=number(allVideos().length);});
+ if((view==='catalog'&&(providerFilter==='bilibili'||query||seriesFilter))||view==='world'||view==='worlds'){
+  renderView();
+ }
+}
 async function boot(){
   try{
     const metricsRequest=fetch('/recommendation-metrics.json',{signal:AbortSignal.timeout(4000)})
@@ -1235,8 +1371,12 @@ async function boot(){
     };
     if(earlyUploads)applyUploads(earlyUploads);
     else uploadsRequest.then(records=>{if(applyUploads(records)&&view!=='feed')renderView();});
+    const initStr=!location.hash&&window.__INITIAL_ROUTE__?window.__INITIAL_ROUTE__:location.hash.slice(1);
+    const needsBiliNow=/(?:^|&)(?:v=bilibili-|source=bilibili|q=)/.test(initStr);
+    if(needsBiliNow)await loadBilibiliCatalog();
     routeFromHash();
     scheduleSearchPrep();
+    if(!needsBiliNow)loadBilibiliCatalog().then(n=>{if(n)refreshBadgesAfterBiliLoad();});
   }catch(error){
     root.innerHTML=`<div class="load-error"><div class="empty-state">${icon('compass')}<h3>Не удалось загрузить медиаток</h3><p>Проверь подключение и обнови страницу.</p><button class="primary-button" data-action="reload">Попробовать снова</button></div></div>`;
     console.error('Mediatok catalog initialization failed',error);

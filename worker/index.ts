@@ -3,6 +3,7 @@ import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { handleMediaApi } from "../lib/media-api.mjs";
 import { loadTikTokComments } from "../lib/tiktok-comments.mjs";
+import { fetchBilibiliComments, searchBilibiliVideos } from "../lib/bilibili-api";
 import { INDEXNOW_KEY, renderRobotsTxt, renderSeoPage, renderSitemapXml } from "../lib/seo-pages";
 import mediatokHtml from "../public/index.html?raw";
 
@@ -108,13 +109,35 @@ const worker = {
       }
     }
     if (url.pathname.startsWith('/api/comments/')) {
-      const id = /^\/api\/comments\/tiktok\/(\d{16,22})$/.exec(url.pathname)?.[1];
       if (request.method !== 'GET') return new Response(null, { status: 405 });
+      const biliAid = /^\/api\/comments\/bilibili\/(\d{1,18})$/.exec(url.pathname)?.[1];
+      if (biliAid && !url.search) {
+        try {
+          return Response.json({ comments: await fetchBilibiliComments(biliAid) }, { headers: { 'Cache-Control': 'public, max-age=180' } });
+        } catch {
+          return Response.json({ error: 'source_unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+        }
+      }
+      const id = /^\/api\/comments\/tiktok\/(\d{16,22})$/.exec(url.pathname)?.[1];
       if (!id || url.search) return new Response(null, { status: 400 });
       try {
         return Response.json({ comments: await loadTikTokComments(id) }, { headers: { 'Cache-Control': 'public, max-age=60' } });
       } catch {
         return Response.json({ error: 'source_unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+      }
+    }
+    if (url.pathname === '/api/bilibili/search') {
+      if (request.method !== 'GET') return new Response(null, { status: 405 });
+      if (request.headers.get('sec-fetch-site') === 'cross-site') {
+        return Response.json({ error: 'same_origin_required' }, { status: 403 });
+      }
+      const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
+      const page = Math.max(1, Math.min(5, Math.floor(Number(url.searchParams.get('page')) || 1)));
+      if (!q) return Response.json({ error: 'empty_query' }, { status: 400 });
+      try {
+        return Response.json({ items: await searchBilibiliVideos(q, page) }, { headers: { 'Cache-Control': 'public, max-age=180' } });
+      } catch {
+        return Response.json({ error: 'search_unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
       }
     }
     if (url.pathname.startsWith('/api/cover/')) {

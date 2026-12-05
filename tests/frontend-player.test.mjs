@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createMediaPlayer, prepareNextVideo, clearPreparedVideo, resolvedStreamUrl } from '../public/media-player.js';
 import { parseMediaLink, providerOf, providerLabel, mediaKey } from '../public/providers.js';
 
@@ -438,5 +439,23 @@ test('Bilibili links parse cleanly and mount official player.bilibili.com iframe
     assert.equal(ready[0].externalControls, true);
   } finally {
     media.dispose();
+  }
+});
+
+test('compact bilibili-catalog.json has valid unique BV IDs, categories and safe hdslb cover refs', () => {
+  const pack = JSON.parse(fs.readFileSync(new URL('../public/bilibili-catalog.json', import.meta.url), 'utf8'));
+  assert.equal(pack.v, 1);
+  assert.ok(Array.isArray(pack.series) && pack.series.length >= 30);
+  assert.ok(Array.isArray(pack.categories) && pack.categories.length >= 2);
+  assert.ok(Array.isArray(pack.items) && pack.items.length >= 10000);
+  const seen = new Set();
+  for (const r of pack.items) {
+    assert.match(r[0], /^BV[0-9A-Za-z]{10}$/);
+    assert.equal(seen.has(r[0]), false, `Duplicate bvid ${r[0]}`);
+    seen.add(r[0]);
+    assert.ok(typeof r[2] === 'string' && r[2].length > 0);
+    assert.ok(pack.series[r[3]], 'Valid series index');
+    assert.ok(pack.categories[r[4]], 'Valid category index');
+    if (r[8]) assert.match(r[8], /^[0-2]:[A-Za-z0-9._/-]+$/);
   }
 });

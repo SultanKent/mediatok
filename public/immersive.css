@@ -432,6 +432,10 @@ body.immersive-feed:not(.clear-mode) #app-view .player-panel > .progress:not([hi
  border:1px solid rgba(255,255,255,.2);
 }
 .lightbox-close svg { width:18px; height:18px; }
+.bili-live-btn { border-color:rgba(251,114,153,.42) !important; color:#ffc2d4 !important; background:rgba(251,114,153,.11) !important; }
+.bili-live-btn svg { color:#fb7299 !important; }
+.bili-live-btn:hover { background:rgba(251,114,153,.22) !important; color:#fff !important; }
+.bili-live-btn:disabled { opacity:.55; cursor:wait; }
 
 /* Instant fallback cover + layout polish + mobile convenience */
 .edit-cover { background:var(--cover-bg, none) center/cover no-repeat #24202a; }
