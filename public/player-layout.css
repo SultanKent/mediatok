@@ -157,3 +157,41 @@
 .watching .screen-wrap:fullscreen .player-topline { height: 30px; }
 .watching .screen-wrap:fullscreen .player-panel { padding: 5px max(20px, calc((100vw - 1000px)/2)) 8px; }
 .watching .screen-wrap:fullscreen .media-controls { height: 38px; }
+
+.embed-swipe-edge { display: none; }
+#media-screen, #media-tap { touch-action: pan-x pinch-zoom; }
+@media (pointer: coarse) {
+  .native-controls .embed-swipe-edge {
+    display: block;
+    position: absolute;
+    inset: 12% 0 12% auto;
+    width: 28px;
+    z-index: 2;
+    touch-action: pan-x pinch-zoom;
+  }
+}
+@media (max-width: 760px) {
+  .watching .watch-stage { grid-template-columns: minmax(0, 1fr) 44px; gap: 0 4px; }
+  .watching .watch-navigation > button { width: 44px; height: 44px; }
+  .watching .media-controls { height: auto; min-height: 40px; }
+  .watching .media-controls button { min-width: 32px; height: 40px; }
+  .watching .watch-actions button { min-height: 44px; }
+}
+@media (pointer: coarse) {
+  /* Keep the official TikTok play button reachable in the middle. */
+  .tiktok-player.native-controls .embed-swipe-edge {
+    inset: 0;
+    width: auto;
+    pointer-events: none;
+  }
+  .tiktok-player.native-controls .embed-swipe-edge::before,
+  .tiktok-player.native-controls .embed-swipe-edge::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: 30%;
+    pointer-events: auto;
+  }
+  .tiktok-player.native-controls .embed-swipe-edge::before { top: 0; }
+  .tiktok-player.native-controls .embed-swipe-edge::after { bottom: 0; }
+}
