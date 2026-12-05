@@ -1,0 +1,89 @@
+/* The same feed, with source-specific controls and honest platform labels. */
+.provider-row { display:flex; align-items:center; gap:8px; margin:26px 0 14px; overflow-x:auto; scrollbar-width:none; }
+.provider-chip { display:flex; align-items:center; gap:7px; flex:none; min-height:38px; padding:7px 12px; border:1px solid #3e304d; border-radius:9px; color:#b7a7c7; background:#18121f; font-size:13px; white-space:nowrap; }
+.provider-chip svg { width:16px; height:16px; }
+.provider-chip small { color:#897798; font-size:11px; padding-left:3px; }
+.provider-chip:hover { background:#281e33; color:#eee7f8; }
+.provider-chip.active { background:#2b203c; border-color:var(--accent); color:#e3d6ff; }
+.provider-chip.active small { color:var(--accent); }
+.provider-chip[data-provider="tiktok"] svg { color:#77e4df; }
+.provider-chip[data-provider="instagram"] svg { color:#ef9fce; }
+.provider-row + .filter-row { margin-top:12px; }
+.watch-filters .provider-row { flex:1; min-width:0; margin:0; gap:5px; }
+.provider-row.compact .provider-chip { min-height:30px; padding:4px 8px; gap:5px; font-size:11px; border-radius:7px; }
+.provider-row.compact .provider-chip svg { width:13px; height:13px; }
+.tile-platform { position:absolute; top:42px; left:12px; z-index:2; display:inline-flex; align-items:center; gap:4px; padding:3px 6px; border:1px solid #ffffff25; border-radius:5px; background:#120d1ae0; color:#e7def2; font-size:10px; }
+.tile-platform svg { width:12px; height:12px; }
+.tile-platform.platform-tiktok svg { color:#77e4df; }
+.tile-platform.platform-instagram svg { color:#efa6cf; }
+.tile-meta .tile-source { display:flex; flex:none; color:#b8a3cb; }
+.tile-source svg { width:16px; height:16px; }
+.art-cover-label { position:absolute; top:72px; left:13px; z-index:2; padding:2px 4px; border-radius:3px; background:#130c1db3; color:#d1c1e1; font-size:9px; }
+.queue-source { color:#b79acc; }
+.player-panel [hidden], .media-tap[hidden] { display:none !important; }
+#external-control-note { display:flex; align-items:center; gap:6px; min-width:0; color:#c8afd9; font-size:10px; }
+#external-control-note svg { flex:none; width:14px; height:14px; color:#efa6cf; }
+.media-screen.tiktok-player iframe { pointer-events:none; }
+.media-screen.tiktok-player.native-controls iframe { pointer-events:auto; }
+.media-screen.instagram-player:not(.direct-media) { overflow-y:auto; overscroll-behavior:contain; background:#fff; scrollbar-width:thin; scrollbar-color:#8e75a3 #f2f0f4; }
+.media-screen.instagram-player:not(.direct-media) .embed-mount { height:auto; min-height:100%; max-width:540px; margin-inline:auto; }
+.media-screen.instagram-player:not(.direct-media) iframe { display:block; width:100%; min-height:560px; pointer-events:auto; }
+.media-screen.instagram-player:not(.direct-media) .instagram-media { width:100% !important; min-width:0 !important; max-width:100% !important; margin:0 !important; }
+.watching.wide-player .media-screen.instagram-player:not(.direct-media) { height:var(--screen-h); aspect-ratio:auto; }
+.link-help { margin:7px 0 0; font-size:11px; line-height:1.6; color:#a899b8; }
+.media-link-input { font-size:12px; line-height:1.7; resize:vertical; min-height:115px; max-height:280px; }
+.link-preview { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin-top:10px; }
+.link-preview:empty { margin:0; }
+.link-preview>span { display:flex; align-items:center; gap:5px; padding:4px 8px; font-size:11px; color:#ddccee; background:#291e36; border:1px solid #4a365c; border-radius:6px; }
+.link-preview svg { width:13px; height:13px; }
+.link-preview small { color:#d4a88e; font-size:11px; }
+.optional-label { margin-left:5px; color:#867691; font-size:10px; font-weight:400; }
+.text-field:disabled { opacity:.55; }
+@media (max-width:760px) {
+  .provider-row { margin-top:20px; gap:6px; }
+  .provider-chip { min-height:35px; font-size:12px; padding:6px 9px; gap:5px; }
+  .provider-chip small { font-size:10px; }
+  .tile-platform { top:35px; left:8px; font-size:9px; padding:2px 5px; }
+  .art-cover-label { top:60px; left:9px; font-size:8px; }
+  .provider-row.compact .provider-chip { padding:5px 7px; font-size:10px; }
+  .provider-row.compact .provider-chip svg { width:12px; height:12px; }
+  .watch-filters .provider-row { gap:4px; }
+  .add-tabs button { font-size:11px; padding-inline:10px; }
+}
+
+/* Original media fills the same viewing window, without embed crops or masks. */
+.media-screen.direct-media { overflow:hidden; background:#000; }
+.media-screen.direct-media .embed-mount { width:100%; height:100%; min-height:0; max-width:none; margin:0; }
+.media-screen.direct-media video { display:block; width:100%; height:100%; object-fit:contain; }
+
+/* The fallback clips the platform header and the whole social rail, including
+   its idle position at the bottom. Playback controls live outside the iframe.
+   The extra 4% + 48px covers the rail's viewport-relative inset and counters
+   at compact and fullscreen sizes. Keep the crop after API controls activate. */
+.media-screen.tiktok-player:not(.direct-media) .embed-mount {
+  position:absolute;
+  top:-72px;
+  left:0;
+  width:calc(104% + 48px);
+  height:calc(100% + 72px);
+}
+
+/* A real paused API state displays an explicit Mediatok poster and Resume.
+   This opaque, interactive surface never forwards clicks into the iframe. */
+.embed-pause-cover {
+  position:absolute;
+  inset:0;
+  z-index:2;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  background:#100d17;
+  pointer-events:auto;
+}
+.embed-pause-cover > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.48; pointer-events:none; }
+.embed-pause-shade { position:absolute; inset:0; background:linear-gradient(180deg,#120c2255,#160d20c9); pointer-events:none; }
+.embed-pause-content { position:relative; display:flex; align-items:center; flex-direction:column; gap:16px; padding:24px; text-align:center; }
+.embed-pause-brand { color:#d0b7ed; font-size:11px; font-weight:650; letter-spacing:1.8px; text-transform:uppercase; }
+.embed-pause-content strong { font-size:30px; line-height:1.15; letter-spacing:-.6px; }
+.embed-pause-content .primary-button { min-height:44px; padding:11px 20px; }
+.embed-pause-content .primary-button svg { fill:currentColor; stroke:none; }

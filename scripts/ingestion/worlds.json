@@ -1,0 +1,535 @@
+[
+  {
+    "series": "Mushoku Tensei",
+    "category": "Аниме",
+    "characters": [
+      "Орстед",
+      "Рокси Мигурдиа",
+      "Рудеус Грейрат",
+      "Эрис Грейрат"
+    ],
+    "count": 49
+  },
+  {
+    "series": "Higurashi",
+    "category": "Новеллы",
+    "characters": [
+      "Rika Furude"
+    ],
+    "count": 44
+  },
+  {
+    "series": "Reverend Insanity",
+    "category": "Новеллы",
+    "characters": [
+      "Бай Нин Бин",
+      "Фань Юань"
+    ],
+    "count": 54
+  },
+  {
+    "series": "Subahibi",
+    "category": "Новеллы",
+    "characters": [
+      "Мамия Такудзи",
+      "Мамия Томосанэ",
+      "Юки Минаками"
+    ],
+    "count": 58
+  },
+  {
+    "series": "Usogui",
+    "category": "Манга",
+    "characters": [
+      "Kiruma Souichi",
+      "Баку Мадарамэ"
+    ],
+    "count": 30
+  },
+  {
+    "series": "Berserk",
+    "category": "Манга",
+    "characters": [
+      "Griffith",
+      "Гатс",
+      "Гриффит",
+      "Каска"
+    ],
+    "count": 109
+  },
+  {
+    "series": "True Detective",
+    "category": "Кино и сериалы",
+    "characters": [
+      "Раст Коул"
+    ],
+    "count": 8
+  },
+  {
+    "series": "Neon Genesis Evangelion",
+    "category": "Аниме",
+    "characters": [
+      "Синдзи Икари"
+    ],
+    "count": 27
+  },
+  {
+    "series": "Re:Zero",
+    "category": "Аниме",
+    "characters": [
+      "Субару Нацуки"
+    ],
+    "count": 42
+  },
+  {
+    "series": "Disco Elysium",
+    "category": "Игры",
+    "characters": [
+      "Гарри Дюбуа"
+    ],
+    "count": 3
+  },
+  {
+    "series": "Lord of the Mysteries",
+    "category": "Новеллы",
+    "characters": [
+      "Клейн Моретти"
+    ],
+    "count": 86
+  },
+  {
+    "series": "Umineko",
+    "category": "Новеллы",
+    "characters": [
+      "Ange",
+      "Bernkastel",
+      "Баттлер Усиромия",
+      "Беатриче"
+    ],
+    "count": 98
+  },
+  {
+    "series": "Vagabond",
+    "category": "Манга",
+    "characters": [
+      "Миямото Мусаси"
+    ],
+    "count": 65
+  },
+  {
+    "series": "Monster",
+    "category": "Аниме",
+    "characters": [
+      "Йохан Либерт"
+    ],
+    "count": 7
+  },
+  {
+    "series": "Fight Club",
+    "category": "Кино и сериалы",
+    "characters": [
+      "Tyler Durden"
+    ],
+    "count": 26
+  },
+  {
+    "series": "Mr. Robot",
+    "category": "Кино и сериалы",
+    "characters": [
+      "Эллиот Алдерсон"
+    ],
+    "count": 25
+  },
+  {
+    "series": "Akagi",
+    "category": "Манга",
+    "characters": [
+      "Сигэру Акаги"
+    ],
+    "count": 26
+  },
+  {
+    "series": "Classroom of the Elite",
+    "category": "Аниме",
+    "characters": [
+      "Киётака Аянокодзи"
+    ],
+    "count": 23
+  },
+  {
+    "series": "Bungo Stray Dogs",
+    "category": "Аниме",
+    "characters": [
+      "Осаму Дадзай"
+    ],
+    "count": 23
+  },
+  {
+    "series": "Dexter",
+    "category": "Кино и сериалы",
+    "characters": [
+      "Декстер Морган"
+    ],
+    "count": 50
+  },
+  {
+    "series": "Breaking Bad",
+    "category": "Кино и сериалы",
+    "characters": [
+      "Уолтер Уайт"
+    ],
+    "count": 31
+  },
+  {
+    "series": "Hannibal",
+    "category": "Кино и сериалы",
+    "characters": [
+      "Ганнибал Лектер"
+    ],
+    "count": 3
+  },
+  {
+    "series": "Dune",
+    "category": "Кино и сериалы",
+    "characters": [
+      "Пол Атрейдес"
+    ],
+    "count": 6
+  },
+  {
+    "series": "American Psycho",
+    "category": "Кино и сериалы",
+    "characters": [
+      "Патрик Бэйтман"
+    ],
+    "count": 5
+  },
+  {
+    "series": "Death Note",
+    "category": "Аниме",
+    "characters": [
+      "Лайт Ягами"
+    ],
+    "count": 14
+  },
+  {
+    "series": "BoJack Horseman",
+    "category": "Кино и сериалы",
+    "characters": [
+      "БоДжек Хорсман"
+    ],
+    "count": 1
+  },
+  {
+    "series": "The Last of Us",
+    "category": "Игры",
+    "characters": [],
+    "count": 5
+  },
+  {
+    "series": "Red Dead Redemption 2",
+    "category": "Игры",
+    "characters": [],
+    "count": 20
+  },
+  {
+    "series": "The House in Fata Morgana",
+    "category": "Новеллы",
+    "characters": [],
+    "count": 26
+  },
+  {
+    "series": "Cry of Fear",
+    "category": "Игры",
+    "characters": [],
+    "count": 4
+  },
+  {
+    "series": "Detroit: Become Human",
+    "category": "Игры",
+    "characters": [],
+    "count": 1
+  },
+  {
+    "series": "Dies Irae",
+    "category": "Новеллы",
+    "characters": [],
+    "count": 26
+  },
+  {
+    "series": "The Climber",
+    "category": "Манга",
+    "characters": [],
+    "count": 4
+  },
+  {
+    "series": "Red Dead Redemption",
+    "category": "Игры",
+    "characters": [],
+    "count": 2
+  },
+  {
+    "series": "Land of the Lustrous",
+    "category": "Манга",
+    "characters": [],
+    "count": 7
+  },
+  {
+    "series": "Fear (1996)",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 5
+  },
+  {
+    "series": "Metal Gear Rising: Revengeance",
+    "category": "Игры",
+    "characters": [],
+    "count": 6
+  },
+  {
+    "series": "Naruto",
+    "category": "Аниме",
+    "characters": [
+      "Итачи Утиха",
+      "Мадара Утиха",
+      "Саскэ Утиха"
+    ],
+    "count": 8
+  },
+  {
+    "series": "Tokyo Ghoul",
+    "category": "Манга",
+    "characters": [],
+    "count": 4
+  },
+  {
+    "series": "The Boys",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 22
+  },
+  {
+    "series": "Resident Evil",
+    "category": "Игры",
+    "characters": [],
+    "count": 7
+  },
+  {
+    "series": "Bleach",
+    "category": "Аниме",
+    "characters": [
+      "Итиго Куросаки"
+    ],
+    "count": 10
+  },
+  {
+    "series": "Fate",
+    "category": "Новеллы",
+    "characters": [],
+    "count": 1
+  },
+  {
+    "series": "Manhunt",
+    "category": "Игры",
+    "characters": [],
+    "count": 1
+  },
+  {
+    "series": "Vinland Saga",
+    "category": "Аниме",
+    "characters": [
+      "Торфинн"
+    ],
+    "count": 4
+  },
+  {
+    "series": "Steins;Gate",
+    "category": "Новеллы",
+    "characters": [],
+    "count": 1
+  },
+  {
+    "series": "The Mentalist",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 30
+  },
+  {
+    "series": "Hotline Miami",
+    "category": "Игры",
+    "characters": [],
+    "count": 2
+  },
+  {
+    "series": "Chainsaw Man",
+    "category": "Аниме",
+    "characters": [
+      "Дэндзи",
+      "Макима",
+      "Резе"
+    ],
+    "count": 11
+  },
+  {
+    "series": "Tsukihime",
+    "category": "Новеллы",
+    "characters": [],
+    "count": 2
+  },
+  {
+    "series": "Batman",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 17
+  },
+  {
+    "series": "Sekiro",
+    "category": "Игры",
+    "characters": [],
+    "count": 1
+  },
+  {
+    "series": "Attack on Titan",
+    "category": "Аниме",
+    "characters": [
+      "Леви Аккерман",
+      "Эрен Йегер"
+    ],
+    "count": 8
+  },
+  {
+    "series": "Omniscient Reader's Viewpoint",
+    "category": "Новеллы",
+    "characters": [],
+    "count": 5
+  },
+  {
+    "series": "Interstellar",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 2
+  },
+  {
+    "series": "The Walking Dead",
+    "category": "Игры",
+    "characters": [],
+    "count": 2
+  },
+  {
+    "series": "Code Geass",
+    "category": "Аниме",
+    "characters": [
+      "Лелуш Ламперуж"
+    ],
+    "count": 5
+  },
+  {
+    "series": "Blade Runner 2049",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 6
+  },
+  {
+    "series": "Batman: Arkham",
+    "category": "Игры",
+    "characters": [],
+    "count": 5
+  },
+  {
+    "series": "Jujutsu Kaisen",
+    "category": "Аниме",
+    "characters": [
+      "Сатору Годзё",
+      "Тодзи Фусигуро"
+    ],
+    "count": 10
+  },
+  {
+    "series": "One Piece",
+    "category": "Аниме",
+    "characters": [
+      "Монки Д. Луффи"
+    ],
+    "count": 8
+  },
+  {
+    "series": "Dark",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 1
+  },
+  {
+    "series": "The Silence of the Lambs",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 1
+  },
+  {
+    "series": "86",
+    "category": "Аниме",
+    "characters": [
+      "Синъэй Нодзэн"
+    ],
+    "count": 2
+  },
+  {
+    "series": "Lost",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 2
+  },
+  {
+    "series": "Baby Driver",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 2
+  },
+  {
+    "series": "Blade Runner",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 3
+  },
+  {
+    "series": "Drive",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 1
+  },
+  {
+    "series": "Joker",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 4
+  },
+  {
+    "series": "Better Call Saul",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 4
+  },
+  {
+    "series": "Peaky Blinders",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 5
+  },
+  {
+    "series": "No Country for Old Men",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 2
+  },
+  {
+    "series": "John Wick",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 3
+  },
+  {
+    "series": "Daredevil",
+    "category": "Кино и сериалы",
+    "characters": [],
+    "count": 1
+  }
+]

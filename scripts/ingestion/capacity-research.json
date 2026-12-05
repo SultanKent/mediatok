@@ -1,0 +1,55 @@
+{
+  "reviewedAt": "2026-12-04T20:55:56.551675+00:00",
+  "officialAccess": {
+    "displayApi": "Requires approved app and creator authorization; lists public videos for that authorized creator, not all platform content.",
+    "displayDocs": "https://developers.tiktok.com/doc/display-api-get-started/",
+    "researchApi": "Research approval required; consumer entertainment use is not the eligible research use case.",
+    "researchDocs": "https://developers.tiktok.com/docs/en/research-api-faq"
+  },
+  "sources": {
+    "EinzzCookie/tiktok-videos-users-info": {
+      "repoRevision": "68899264e287bef0fffe389e683fdb1043b2a03f",
+      "license": "MIT",
+      "datasetRows": 950656,
+      "distinctVideoIds": 6258,
+      "duplicateRows": 944398,
+      "selectedCompressedBytes": 29675763,
+      "metadataOnly": true,
+      "usableMatchesFile": "tiktok-archive-videos.json",
+      "note": "Large advertised row count mostly duplicates; not presented as a million videos."
+    },
+    "datasocial/tiktok-5.6B-videos": {
+      "repoRevision": "a466d03349b4afa490ac8906c8b5d17f6006abc0",
+      "license": "CC-BY-NC-4.0",
+      "use": "Personal non-commercial catalog with attribution and change notice",
+      "totalArchiveBytes": 460480288988,
+      "selectedMonths": [
+        "2026-10",
+        "2026-09 partial, groups0–4"
+      ],
+      "authorHandlesAvailable": false,
+      "unknownAuthorPolicy": "creatorKnown:false, channel:null, channelUrl:null, creatorCanonicalValidated:false",
+      "addressPolicy": "Dataset-documented https://www.tiktok.com/@_/video/{id}; @_ is an address placeholder, not a creator identity.",
+      "mediaDownloaded": false,
+      "playbackVerified": false,
+      "datasetCard": "datasocial-dataset-card.md"
+    },
+    "Shofo/shofo-tiktok-general-small": {
+      "rows": 57960,
+      "status": "Not imported",
+      "reason": "Dataset card limits use to research and experimental use; insufficient license for this entertainment catalog."
+    }
+  },
+  "sampleOfficialEmbeds": {
+    "count": 3,
+    "http200": 3,
+    "matchingIds": 3,
+    "metadataMissing": [
+      "author_name",
+      "author_url",
+      "title"
+    ],
+    "notPlaybackVerification": true,
+    "file": "sample-oembed-checks.json"
+  }
+}

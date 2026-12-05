@@ -1,0 +1,625 @@
+{
+  "checkedAt": "2026-12-04T21:45:47.405417+00:00",
+  "baselineCommit": "68eafb7dce6b8996e9344756f443c3a6f768d5d9",
+  "beforeCount": 18284,
+  "finalCount": 18413,
+  "providerCounts": {
+    "tiktok": 16991,
+    "instagram": 265,
+    "youtube": 1157
+  },
+  "addedNow": 131,
+  "addedIds": [
+    "instagram-DQPDqXgCKc0",
+    "instagram-DdWfO1gMWLt",
+    "instagram-DWkmk0jE1Vg",
+    "instagram-DXpqRqhgnYJ",
+    "instagram-DHvpw3ct4Yd",
+    "instagram-DI83tAjt9XT",
+    "instagram-DKqbfvBI2Yu",
+    "instagram-CoP4D3_oMZy",
+    "instagram-DJeXRvStOr_",
+    "instagram-DDmq5zdIuPJ",
+    "instagram-DL7tgGzzYz3",
+    "instagram-DWeN9ETiPlP",
+    "instagram-DIq2Z8GNseq",
+    "instagram-DLFUEJmtRBR",
+    "instagram-C1rsq5RR5gd",
+    "instagram-DCB_ABfOb83",
+    "instagram-CyOp_TQIaEH",
+    "instagram-DR7Hiv3D2hP",
+    "instagram-DAZK9SFIwG4",
+    "instagram-Dc55wv1pg-l",
+    "instagram-C7PUfHVoKBA",
+    "instagram-DMCwK5mzu9G",
+    "instagram-DfSip11hukh",
+    "instagram-C8SVTfvISwk",
+    "instagram-C6_t4FNILhS",
+    "instagram-DLbpcFoxIBl",
+    "instagram-DbiaZvxt-g1",
+    "instagram-DUMZpzJDhhM",
+    "instagram-CsCya0nhkB6",
+    "instagram-DR2kEU2AJlM",
+    "instagram-Dc72rSGBVJQ",
+    "instagram-Cy8iHkaBn-5",
+    "instagram-DS9f6RsCcpT",
+    "instagram-DFFvjf9PoYy",
+    "instagram-DVcXpugkr0V",
+    "instagram-DPBkqoBjMqy",
+    "instagram-DavHT67PcMf",
+    "instagram-DM0E1XbtabZ",
+    "instagram-DMDDwbYStHf",
+    "instagram-DfzPtGgCnrB",
+    "instagram-DJVX0BXBd2k",
+    "instagram-DcoAiUYouWO",
+    "instagram-DJwknK6zVCF",
+    "instagram-DarbLihP-LA",
+    "instagram-DfxBQOMAkM-",
+    "instagram-DfnIVW0MipG",
+    "instagram-DfELw-2MpdD",
+    "instagram-De_OYbgsjvz",
+    "instagram-Den3CBeM6tp",
+    "instagram-DecUclEMQ2O",
+    "instagram-DeV9G-lMzo-",
+    "instagram-DeTzjDAtJAc",
+    "instagram-DeTU0PWM4Tj",
+    "instagram-DeOMFLft1nN",
+    "instagram-DeNOReTPrLy",
+    "instagram-DeG1P05sjEm",
+    "instagram-C8T4xUIo_4c",
+    "instagram-C0MQ0_tIVRm",
+    "instagram-DgcpX7EBpmh",
+    "instagram-DgVC-C4tMsK",
+    "instagram-DgSmiNTtLmD",
+    "instagram-DgKn4UMNkY2",
+    "instagram-DgFgqb0tpaK",
+    "instagram-DgAVrtTtuI-",
+    "instagram-Df7NreotKKK",
+    "instagram-CjBRknigoxR",
+    "instagram-DN1YOO64mBL",
+    "instagram-DNtFJoVYgFq",
+    "instagram-DNjkC_msxW0",
+    "instagram-DNemd3WInu-",
+    "instagram-DNbp3W7xKge",
+    "instagram-DNMH-C_x6j0",
+    "instagram-DNG9T06xzgP",
+    "instagram-DNEWcURxw3f",
+    "instagram-DM6JDcCx45k",
+    "instagram-DT3GbrFjQlQ",
+    "instagram-DT2u3m2Dehl",
+    "instagram-DTlCNZajSAw",
+    "instagram-DTi0X83jQ4W",
+    "instagram-DTf1QFjjcAg",
+    "instagram-DSsrOoLjGMx",
+    "instagram-DSHXoUhDSll",
+    "instagram-DR-DJ93jCfb",
+    "instagram-DRSvjEXDTIe",
+    "instagram-DO3-TWtDdNh",
+    "instagram-DOrT5pLjdZL",
+    "instagram-DOoPMBfiNFo",
+    "instagram-Df2-ci_Aage",
+    "instagram-Dfu0c7yAZMo",
+    "instagram-DeXqGgeAhjj",
+    "instagram-DeUPy1gA7gt",
+    "instagram-DeCS-GRAjBw",
+    "instagram-Dd9bXjbgp0B",
+    "instagram-Dd68_nPg4Gb",
+    "instagram-Dd6DM_zgyN9",
+    "instagram-Ddzp164geeJ",
+    "instagram-DTVbHTNEdbw",
+    "instagram-DdjVahzxqpA",
+    "instagram-DKRxKLMJlSl",
+    "instagram-DWXoB3Mkp2A",
+    "instagram-DYneLq3JUmp",
+    "instagram-DT0xHGjkgsf",
+    "instagram-Dc0-wUwvQSn",
+    "instagram-DR9lEoQCXep",
+    "instagram-DfmNzEfKZ6v",
+    "instagram-DUyaTjyE5EV",
+    "instagram-DdxkZOPIqWl",
+    "instagram-Dfe6KfiNmhE",
+    "instagram-DcSlz16O-fU",
+    "instagram-DJwqgqGREoX",
+    "instagram-DJ7Bzumz2Kt",
+    "instagram-DfIG1WcKz8m",
+    "instagram-DdOsQFeTna6",
+    "instagram-DaXlczCshv8",
+    "instagram-DZkpWfoMl81",
+    "instagram-DbqUkETMAgR",
+    "instagram-DbD_3izMbvb",
+    "instagram-DcuMq2uO4sa",
+    "instagram-DZxCmh8iaOS",
+    "instagram-DcLycqCv3Wj",
+    "instagram-DcBwG87yinB",
+    "instagram-DbefiX-IVlH",
+    "instagram-Dbmd1XySG-2",
+    "instagram-DaipqJ4qM9N",
+    "instagram-DbcKBS3OD-2",
+    "instagram-DborbeNvJJ3",
+    "instagram-Da_UwmCTA9j",
+    "instagram-DXev2EBjHEm",
+    "instagram-DQCQkqEjCVN",
+    "instagram-DTxwOhWDH8G",
+    "instagram-C9w96RXB_SC"
+  ],
+  "acceptedThisTurn": 234,
+  "baselineIdsRetained": 18179,
+  "baselineRecordsAndRelativeOrderUnchanged": true,
+  "retainedCurrentRecordsOrderUnchanged": true,
+  "oldInstagramRetained": 31,
+  "removedNewIds": [
+    "instagram-DgP1vpLoH7x",
+    "instagram-DgXeLoGI1Mz"
+  ],
+  "removalReasons": [
+    {
+      "instagramId": "DgP1vpLoH7x",
+      "url": "https://www.instagram.com/reel/DgP1vpLoH7x/",
+      "reason": "Selfie/voice reaction cover; anime visuals not established from available public evidence.",
+      "batch": "base"
+    },
+    {
+      "instagramId": "DgXeLoGI1Mz",
+      "url": "https://www.instagram.com/reel/DgXeLoGI1Mz/",
+      "reason": "Selfie/voice reaction cover; anime visuals not established from available public evidence.",
+      "batch": "base"
+    }
+  ],
+  "crossBatchDuplicateMediaKeys": [],
+  "crossBatchDuplicates": 0,
+  "baselineIncomingOverlaps": [],
+  "classificationUpdates": [],
+  "copiedOrUpdatedPosters": 131,
+  "instagramPosters": 265,
+  "previousInstagramAuditsPreserved": true,
+  "tiktokAuditUnchanged": true,
+  "sourceStorage": {
+    "format": "sharded",
+    "records": 18413,
+    "files": 19,
+    "manifestBytes": 642442
+  },
+  "activeShardCount": 19,
+  "prunedGeneratedShardCount": 57,
+  "prunedGeneratedShardBytes": 130117703,
+  "prunedGeneratedShards": [
+    {
+      "file": "videos-00006-4c9800cda4183af4.json",
+      "bytes": 2453305
+    },
+    {
+      "file": "videos-00014-a36f76295a2b6729.json",
+      "bytes": 2459477
+    },
+    {
+      "file": "videos-00001-9ddc505026bfc335.json",
+      "bytes": 1957388
+    },
+    {
+      "file": "videos-00015-0db2dc717c5f12ef.json",
+      "bytes": 2469952
+    },
+    {
+      "file": "videos-00010-5a934671201411d6.json",
+      "bytes": 2441916
+    },
+    {
+      "file": "videos-00011-f7c77badc516e7fd.json",
+      "bytes": 2311089
+    },
+    {
+      "file": "videos-00011-74ce835587a0c336.json",
+      "bytes": 2302733
+    },
+    {
+      "file": "videos-00007-343ff6a263327a34.json",
+      "bytes": 2527329
+    },
+    {
+      "file": "videos-00016-700c6cb371e8e248.json",
+      "bytes": 2436589
+    },
+    {
+      "file": "videos-00000-5469b188a0b03f74.json",
+      "bytes": 1950100
+    },
+    {
+      "file": "videos-00002-5c0d3f684a00a432.json",
+      "bytes": 2370230
+    },
+    {
+      "file": "videos-00001-45f047de4f7cde51.json",
+      "bytes": 1954329
+    },
+    {
+      "file": "videos-00008-1eb750c709315efb.json",
+      "bytes": 2422361
+    },
+    {
+      "file": "videos-00013-40cea34eb3a31b6c.json",
+      "bytes": 2467576
+    },
+    {
+      "file": "videos-00007-43facd717ba11f04.json",
+      "bytes": 2511061
+    },
+    {
+      "file": "videos-00018-4ad09842babf701d.json",
+      "bytes": 654604
+    },
+    {
+      "file": "videos-00010-2a1f9cf80fc81c91.json",
+      "bytes": 2435731
+    },
+    {
+      "file": "videos-00016-1c73d53e06d967c4.json",
+      "bytes": 2439951
+    },
+    {
+      "file": "videos-00001-17ca99a90ad40772.json",
+      "bytes": 1967327
+    },
+    {
+      "file": "videos-00005-d85d6df639998890.json",
+      "bytes": 2462331
+    },
+    {
+      "file": "videos-00013-7ca6c9e2e9c0c01c.json",
+      "bytes": 2475206
+    },
+    {
+      "file": "videos-00007-9e52ec0e4cde1006.json",
+      "bytes": 2527683
+    },
+    {
+      "file": "videos-00005-577268ec08c399a6.json",
+      "bytes": 2456330
+    },
+    {
+      "file": "videos-00000-42486c99aa0de518.json",
+      "bytes": 1941077
+    },
+    {
+      "file": "videos-00000-c6618d33f79d66d9.json",
+      "bytes": 1932387
+    },
+    {
+      "file": "videos-00004-1c12ddddd04b7619.json",
+      "bytes": 2513335
+    },
+    {
+      "file": "videos-00006-50f4710b2019df51.json",
+      "bytes": 2450763
+    },
+    {
+      "file": "videos-00014-bd2dbfff1d677af9.json",
+      "bytes": 2447309
+    },
+    {
+      "file": "videos-00008-f512ad36d779b6df.json",
+      "bytes": 2411647
+    },
+    {
+      "file": "videos-00013-59232c7dee926844.json",
+      "bytes": 2471611
+    },
+    {
+      "file": "videos-00009-eaa9d7455f35a3b3.json",
+      "bytes": 2465881
+    },
+    {
+      "file": "videos-00008-40995936f085714d.json",
+      "bytes": 2413147
+    },
+    {
+      "file": "videos-00002-6c5e97147f499b81.json",
+      "bytes": 2395534
+    },
+    {
+      "file": "videos-00003-908d668e02295a16.json",
+      "bytes": 2477461
+    },
+    {
+      "file": "videos-00012-e611d526fc76b71a.json",
+      "bytes": 2307804
+    },
+    {
+      "file": "videos-00017-890d5db155c418aa.json",
+      "bytes": 2395596
+    },
+    {
+      "file": "videos-00009-b2d725382074eb14.json",
+      "bytes": 2459257
+    },
+    {
+      "file": "videos-00010-f246107fb7fc133e.json",
+      "bytes": 2439485
+    },
+    {
+      "file": "videos-00005-b007774af196d4b0.json",
+      "bytes": 2457680
+    },
+    {
+      "file": "videos-00018-465540d0879c45a5.json",
+      "bytes": 395839
+    },
+    {
+      "file": "videos-00006-86f2e0aba3cef726.json",
+      "bytes": 2452492
+    },
+    {
+      "file": "videos-00012-33cf09934c8e01e1.json",
+      "bytes": 2308223
+    },
+    {
+      "file": "videos-00009-5d48b548fc5340b8.json",
+      "bytes": 2459769
+    },
+    {
+      "file": "videos-00003-a48515b8781017a2.json",
+      "bytes": 2476568
+    },
+    {
+      "file": "videos-00014-8d9e3eae0314c255.json",
+      "bytes": 2454804
+    },
+    {
+      "file": "videos-00015-31db2d94952abebc.json",
+      "bytes": 2484479
+    },
+    {
+      "file": "videos-00016-0643385c7db25df6.json",
+      "bytes": 2437821
+    },
+    {
+      "file": "videos-00018-7e5181e922e1450c.json",
+      "bytes": 502898
+    },
+    {
+      "file": "videos-00017-239096f7ed53bcc0.json",
+      "bytes": 2396661
+    },
+    {
+      "file": "videos-00004-707ef676cdcf4334.json",
+      "bytes": 2512270
+    },
+    {
+      "file": "videos-00015-7788bb93c4945417.json",
+      "bytes": 2480296
+    },
+    {
+      "file": "videos-00012-f36c1770017c1195.json",
+      "bytes": 2295503
+    },
+    {
+      "file": "videos-00003-2ebf0fbd72d5721a.json",
+      "bytes": 2484720
+    },
+    {
+      "file": "videos-00017-7dd45fda1aefccad.json",
+      "bytes": 2401592
+    },
+    {
+      "file": "videos-00011-65d7f956b4f256d0.json",
+      "bytes": 2296814
+    },
+    {
+      "file": "videos-00004-8f97b2e18837a431.json",
+      "bytes": 2510516
+    },
+    {
+      "file": "videos-00002-e59702dac87de5f9.json",
+      "bytes": 2331866
+    }
+  ],
+  "allActiveShardHashesValidated": true,
+  "mergerDryRun": {
+    "uniqueVideos": 18413,
+    "duplicateMediaKeys": 0,
+    "providerCounts": {
+      "tiktok": 16991,
+      "instagram": 265,
+      "youtube": 1157
+    },
+    "providerCreators": {
+      "tiktok": 178,
+      "instagram": 124,
+      "youtube": 526
+    },
+    "providerWorlds": {
+      "tiktok": 98,
+      "instagram": 64,
+      "youtube": 74
+    },
+    "worlds": 142,
+    "generalCollections": [
+      "Аниме",
+      "Кино и сериалы",
+      "Манга и манхва"
+    ],
+    "creators": 828,
+    "creatorAttributionKnown": 1620,
+    "creatorAttributionUnknown": 16793,
+    "categoryCounts": {
+      "Аниме": 10129,
+      "Новеллы": 430,
+      "Манга": 1083,
+      "Кино и сериалы": 2385,
+      "Игры": 4386
+    },
+    "seriesCounts": {
+      "Re:Zero": 335,
+      "Mushoku Tensei": 309,
+      "Reverend Insanity": 57,
+      "Subahibi": 58,
+      "Solo Leveling": 165,
+      "Berserk": 197,
+      "The Mentalist": 652,
+      "Neon Genesis Evangelion": 88,
+      "Resident Evil": 845,
+      "Lord of the Mysteries": 88,
+      "Umineko": 100,
+      "Naruto": 1745,
+      "Vagabond": 66,
+      "Fate": 14,
+      "Monster": 17,
+      "Usogui": 31,
+      "Tokyo Ghoul": 121,
+      "Breaking Bad": 164,
+      "The Last of Us": 156,
+      "Mr. Robot": 41,
+      "Steins;Gate": 2,
+      "Disco Elysium": 3,
+      "Dexter": 332,
+      "Akagi": 26,
+      "Metal Gear Rising: Revengeance": 12,
+      "Classroom of the Elite": 42,
+      "Dragon Ball": 920,
+      "Bungo Stray Dogs": 65,
+      "Higurashi": 48,
+      "True Detective": 14,
+      "Land of the Lustrous": 14,
+      "BoJack Horseman": 20,
+      "Red Dead Redemption 2": 416,
+      "Hannibal": 12,
+      "Death Note": 243,
+      "Dune": 13,
+      "American Psycho": 43,
+      "Uzumaki": 4,
+      "Peaky Blinders": 127,
+      "Genshin Impact": 845,
+      "Attack on Titan": 294,
+      "Omniscient Reader's Viewpoint": 9,
+      "The Boys": 119,
+      "The Walking Dead": 160,
+      "Jujutsu Kaisen": 1320,
+      "Манга и манхва": 450,
+      "Sekiro": 22,
+      "Spider-Man": 32,
+      "Zenless Zone Zero": 42,
+      "Oshi no Ko": 2,
+      "The Climber": 5,
+      "Batman": 181,
+      "Detroit: Become Human": 36,
+      "Chainsaw Man": 144,
+      "Blue Lock": 482,
+      "Dark Souls": 1,
+      "Record of Ragnarok": 2,
+      "Bleach": 323,
+      "Batman: Arkham": 49,
+      "Demon Slayer": 602,
+      "My Hero Academia": 204,
+      "Hunter x Hunter": 194,
+      "My Dress-Up Darling": 61,
+      "Honkai: Star Rail": 125,
+      "Violet Evergarden": 1,
+      "Black Clover": 1,
+      "One Piece": 475,
+      "Fight Club": 106,
+      "Аниме": 1925,
+      "Uma Musume": 87,
+      "You": 5,
+      "Metal Gear Solid": 12,
+      "Better Call Saul": 22,
+      "The House in Fata Morgana": 26,
+      "Hotline Miami": 38,
+      "Cry of Fear": 14,
+      "Marvel": 20,
+      "Roblox": 1,
+      "Baby Driver": 5,
+      "Dies Irae": 26,
+      "The Quintessential Quintuplets": 35,
+      "Doom": 1,
+      "Red Dead Redemption": 2,
+      "John Wick": 54,
+      "Grand Theft Auto": 1,
+      "Wuthering Waves": 1671,
+      "Transformers": 11,
+      "Horimiya": 24,
+      "Fear (1996)": 5,
+      "Heated Rivalry": 1,
+      "Daredevil": 20,
+      "The Body": 1,
+      "Snowfall": 1,
+      "Chained Soldier": 5,
+      "The Hunger Games": 1,
+      "Blade Runner 2049": 16,
+      "Invincible": 2,
+      "Blue Archive": 3,
+      "Vinland Saga": 66,
+      "Toy Story": 1,
+      "Puss in Boots": 1,
+      "Manhunt": 1,
+      "Harry Potter": 1,
+      "Tangled": 1,
+      "Hereditary": 1,
+      "Dandadan": 21,
+      "About Time": 1,
+      "Not Without My Daughter": 1,
+      "Black Mirror": 1,
+      "Dark": 3,
+      "50/50": 1,
+      "Tsukihime": 2,
+      "Sweet Home Alabama": 1,
+      "Code Geass": 32,
+      "Double Jeopardy": 1,
+      "The Summer I Turned Pretty": 1,
+      "Squid Game": 1,
+      "Joker": 24,
+      "Law & Order": 1,
+      "Star Wars": 7,
+      "Interstellar": 3,
+      "No Country for Old Men": 7,
+      "Alya Sometimes Hides Her Feelings in Russian": 32,
+      "The Silence of the Lambs": 2,
+      "86": 3,
+      "Rurouni Kenshin": 3,
+      "Lost": 3,
+      "The Fragrant Flower Blooms with Dignity": 16,
+      "From": 3,
+      "Frieren": 57,
+      "Blade Runner": 3,
+      "Konosuba": 14,
+      "Drive": 2,
+      "Magi": 1,
+      "Кино и сериалы": 130,
+      "Date A Live": 13,
+      "Darling in the Franxx": 10,
+      "Looney Tunes": 1,
+      "Haimiya-senpai wa Kowakute Kawaii": 1,
+      "Kung Fu Panda": 1,
+      "Wednesday": 5,
+      "Gachiakuta": 3,
+      "Howl’s Moving Castle": 1,
+      "Spirited Away": 1,
+      "Kiki’s Delivery Service": 1
+    },
+    "knownDurations": 17563,
+    "unknownDurations": 850,
+    "localPosters": 583,
+    "providerLocalPosters": {
+      "tiktok": 0,
+      "instagram": 265,
+      "youtube": 318
+    },
+    "metadataVerified": false,
+    "metadataVerifiedCount": 1422,
+    "providerMetadataVerified": {
+      "tiktok": 0,
+      "instagram": 265,
+      "youtube": 1157
+    },
+    "playbackVerifiedCount": 0,
+    "canonicalUrlsValidated": false,
+    "videoIdUrlsValidated": true,
+    "documentedVideoIdUrlCount": 16957,
+    "archiveMetadataVerifiedCount": 16957,
+    "allVideoStreamsTested": false,
+    "videoStreamsDownloaded": false,
+    "incomingRows": 0,
+    "duplicateInputsMerged": 0,
+    "written": false
+  },
+  "catalogSha256": "63399e4c8746094f936e9861dc5e71e0b11193512f2c74d4d0334c9df1bb7273",
+  "sourceManifestSha256": "7d752179939fb2bf025cee2dad045a09a789bee44c4147b077cdb1a612a665da"
+}

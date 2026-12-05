@@ -1,0 +1,68 @@
+[
+  {
+    "id": "7691503280152792326",
+    "sourceUrl": "https://www.tiktok.com/@_/video/7691503280152792326",
+    "series": "Re:Zero",
+    "checkedAt": "2026-12-05",
+    "httpStatus": 200,
+    "responseKeys": [
+      "version",
+      "type",
+      "width",
+      "height",
+      "html",
+      "provider_url",
+      "provider_name",
+      "embed_product_id",
+      "embed_type"
+    ],
+    "author_name": null,
+    "author_url": null,
+    "title": null,
+    "matchingVideoIdInEmbed": true
+  },
+  {
+    "id": "7691519137155190017",
+    "sourceUrl": "https://www.tiktok.com/@_/video/7691519137155190017",
+    "series": "Reverend Insanity",
+    "checkedAt": "2026-12-05",
+    "httpStatus": 200,
+    "responseKeys": [
+      "version",
+      "type",
+      "width",
+      "height",
+      "html",
+      "provider_url",
+      "provider_name",
+      "embed_product_id",
+      "embed_type"
+    ],
+    "author_name": null,
+    "author_url": null,
+    "title": null,
+    "matchingVideoIdInEmbed": true
+  },
+  {
+    "id": "7691698928604957973",
+    "sourceUrl": "https://www.tiktok.com/@_/video/7691698928604957973",
+    "series": "Mushoku Tensei",
+    "checkedAt": "2026-12-05",
+    "httpStatus": 200,
+    "responseKeys": [
+      "version",
+      "type",
+      "width",
+      "height",
+      "html",
+      "provider_url",
+      "provider_name",
+      "embed_product_id",
+      "embed_type"
+    ],
+    "author_name": null,
+    "author_url": null,
+    "title": null,
+    "matchingVideoIdInEmbed": true
+  }
+]

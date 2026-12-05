@@ -1,0 +1,72 @@
+{
+  "status": "FROZEN",
+  "frozenAt": "2026-12-04T21:00:40.283504+00:00",
+  "files": [
+    {
+      "path": "/workspace/scratch/399d2e4a2c69/mediatok-scale/tiktok/datasocial-videos.json",
+      "filename": "datasocial-videos.json",
+      "sha256": "17235d5267b6f7e625d6157206399d61629a23dad8e24648f4d3949d8bda23ec",
+      "bytes": 6614359,
+      "records": 2347,
+      "uniqueIds": 2347,
+      "exactStringIds": true,
+      "allSourceRecordsAttached": true,
+      "allUnverifiedPlayback": true,
+      "knownQaRejectsRemaining": []
+    },
+    {
+      "path": "/workspace/scratch/399d2e4a2c69/mediatok-scale/tiktok/datasocial-september-videos.json",
+      "filename": "datasocial-september-videos.json",
+      "sha256": "993f97b03074a8a8dff6bdcd8b281e6229e012d3608deb7a4a08409ec584c7e7",
+      "bytes": 41091735,
+      "records": 14446,
+      "uniqueIds": 14446,
+      "exactStringIds": true,
+      "allSourceRecordsAttached": true,
+      "allUnverifiedPlayback": true,
+      "knownQaRejectsRemaining": []
+    },
+    {
+      "path": "/workspace/scratch/399d2e4a2c69/mediatok-scale/tiktok/tiktok-archive-videos.json",
+      "filename": "tiktok-archive-videos.json",
+      "sha256": "1880aed89e797aa3aace8431a6274cea75e0586d1ca64fae20ba6dd6a5b139bd",
+      "bytes": 457922,
+      "records": 164,
+      "uniqueIds": 164,
+      "exactStringIds": true,
+      "allSourceRecordsAttached": true,
+      "allUnverifiedPlayback": true,
+      "knownQaRejectsRemaining": []
+    }
+  ],
+  "totalRecords": 16957,
+  "uniqueIdsAcrossFiles": 16957,
+  "duplicateIdsAcrossFiles": {},
+  "knownQaRejectIds": 48,
+  "knownQaRejectsRemaining": [],
+  "sourceDatasets": {
+    "datasocial": {
+      "license": "CC-BY-NC-4.0",
+      "revision": "a466d03349b4afa490ac8906c8b5d17f6006abc0",
+      "scannedRows": 6966751,
+      "selectedCompressedBytes": 420386446,
+      "creatorKnown": false,
+      "playbackVerified": false
+    },
+    "einzz": {
+      "license": "MIT",
+      "revision": "68899264e287bef0fffe389e683fdb1043b2a03f",
+      "scannedRows": 950656,
+      "uniqueSourceIds": 6258,
+      "selectedCompressedBytes": 29675763
+    }
+  },
+  "scope": "Metadata catalog only; partial public archives; no video media downloaded.",
+  "officialOembedSample": {
+    "checked": 3,
+    "http200": 3,
+    "matchingId": 3,
+    "livePlaybackVerified": false
+  },
+  "countsAreNotAFullPlatformArchive": true
+}

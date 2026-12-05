@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.sites-runtime/
+.wrangler/
+.vinext/
+.env*
+.dev.vars*
+*.tsbuildinfo
+outputs/
+__pycache__/

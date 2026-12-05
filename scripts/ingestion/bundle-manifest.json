@@ -1,0 +1,122 @@
+[
+  {
+    "name": "classify_archive.py",
+    "bytes": 22387,
+    "sha256": "ac37ae19874f1c254687e898e68fea3fd55d7345699d5dd8813e19caac32bfaf"
+  },
+  {
+    "name": "finalize_datasocial.py",
+    "bytes": 2856,
+    "sha256": "a81d163af2fd2d11a8698da0253de93c0b4002c0c9ce3abe32ee53cd4263111f"
+  },
+  {
+    "name": "scan_archive.py",
+    "bytes": 5714,
+    "sha256": "cb4f620c499286e9127bc032c798726b738d13bbfb2ddd01aaa72cbf86a173d2"
+  },
+  {
+    "name": "scan_datasocial.py",
+    "bytes": 9049,
+    "sha256": "59841185ee44890f6eb5cb04f1d585d02cb0710d00e3763a02f4f955b58e6d72"
+  },
+  {
+    "name": "worlds.json",
+    "bytes": 10128,
+    "sha256": "1b281b80772f51cd2a08305f9a9029d00b0105e16c1f95b58b47b9b667ef6376"
+  },
+  {
+    "name": "dataset-provenance.json",
+    "bytes": 586,
+    "sha256": "f3abe26203c26291acc6f0596cce19178ad2b195ba2a34ee13f358963e543452"
+  },
+  {
+    "name": "datasocial-provenance.json",
+    "bytes": 600,
+    "sha256": "801b49211cc092977aa547964079b57d724621a0f1d2efca2bf2b63963db8086"
+  },
+  {
+    "name": "datasocial-tree.json",
+    "bytes": 55666,
+    "sha256": "d23ce67bca0ccb80dc89130bcc61c53531eec84ade7db404e80762df527e0729"
+  },
+  {
+    "name": "qa-rejections.json",
+    "bytes": 5340,
+    "sha256": "ebcf1f06f7ef37d0bd5271f7cc2589da4547cccf6c70fce7497c986bb2ad05c1"
+  },
+  {
+    "name": "qa-overrides.json",
+    "bytes": 570,
+    "sha256": "47cc00fbd14eaaa4beb323968c7a473f97599f33bf12aa18f7a081740b985d43"
+  },
+  {
+    "name": "scan-plan.json",
+    "bytes": 841,
+    "sha256": "9e65ae15bb75a1c0ad9f0ae1d4c1d1181e0d77cf87d453f33e5d5c3c8bf0f72d"
+  },
+  {
+    "name": "scan-report.json",
+    "bytes": 1244,
+    "sha256": "17d49ab542e89afba8264967bda8412c0143a44f2d22e679012d2c49d3cfe5b6"
+  },
+  {
+    "name": "datasocial-report.json",
+    "bytes": 2228,
+    "sha256": "b516d11f004b4184ee83607b246028278f59afb5f90392195ab173a3db1a76ae"
+  },
+  {
+    "name": "datasocial-september-report.json",
+    "bytes": 3430,
+    "sha256": "c4374c4548d1058a63ed510753c921f2fe85c1a0253d8593d11f315c4f592815"
+  },
+  {
+    "name": "classification-report.json",
+    "bytes": 1579,
+    "sha256": "c1d9e4fa3ee4206e5691d4345f48abd015795d543a17ee6af864e7feee1a2a15"
+  },
+  {
+    "name": "datasocial-strict-report.json",
+    "bytes": 2484,
+    "sha256": "889c1731209dd5ddebc6985d7c04143247f838603c261d07332de02e25326697"
+  },
+  {
+    "name": "datasocial-september-strict-report.json",
+    "bytes": 3044,
+    "sha256": "55ef92a041b1d4778fbd523ebeeaa747e62744d5fc979b8806663968554db77e"
+  },
+  {
+    "name": "frozen-handoff.json",
+    "bytes": 2369,
+    "sha256": "07af096c76953b4400ecede9f41b4bc59f8af67fccb844bb1fcdd2dc280536de"
+  },
+  {
+    "name": "capacity-research.json",
+    "bytes": 2231,
+    "sha256": "0cc389d20dc47746ed8c8c4c6a0347a4bb8228443f009439722b4b476920ad8d"
+  },
+  {
+    "name": "sample-oembed-checks.json",
+    "bytes": 1492,
+    "sha256": "84d526df810dcd98c9c993eab5b7b8fac241fc01a6a0fe0b75f6d75abf085e23"
+  },
+  {
+    "name": "einzz-dataset-card.md",
+    "bytes": 3780,
+    "sha256": "60125c29a0edf1980173495fde9ca1e530b81440b07cbdbb489404e77dd4767f"
+  },
+  {
+    "name": "datasocial-dataset-card.md",
+    "bytes": 2422,
+    "sha256": "39ae68571cd6546d63c9e22bf01027df876e29487ef68fd3f4b860ea253f47b9"
+  },
+  {
+    "name": "requirements.txt",
+    "bytes": 55,
+    "sha256": "e67b146535e7200a0e6912cd4f68f98f32ddd5b38ec863a4c724fdc81005b7a1"
+  },
+  {
+    "name": "REPRODUCING.md",
+    "bytes": 5307,
+    "sha256": "0b19fbb689746db1ca10e98a94d5fc99402a477b572af44246839c055d6c54c2"
+  }
+]

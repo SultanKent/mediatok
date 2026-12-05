@@ -1,0 +1,28 @@
+{
+  "id": "datasocial/tiktok-5.6B-videos",
+  "sha": "a466d03349b4afa490ac8906c8b5d17f6006abc0",
+  "lastModified": "2026-10-23T07:13:27.000Z",
+  "createdAt": "2026-10-03T11:14:37.000Z",
+  "private": false,
+  "gated": false,
+  "disabled": false,
+  "cardData": {
+    "license": "cc-by-nc-4.0",
+    "pretty_name": "TikTok Videos (5.6 billion)",
+    "tags": [
+      "tiktok",
+      "social-media",
+      "short-video",
+      "creators"
+    ],
+    "size_categories": [
+      "n>1T"
+    ],
+    "configs": [
+      {
+        "config_name": "default",
+        "data_files": "data/*.parquet"
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "EinzzCookie/tiktok-videos-users-info",
+  "sha": "68899264e287bef0fffe389e683fdb1043b2a03f",
+  "lastModified": "2026-09-07T14:42:23.000Z",
+  "createdAt": "2026-09-07T13:51:50.000Z",
+  "private": false,
+  "gated": false,
+  "disabled": false,
+  "cardData": {
+    "license": "mit",
+    "task_categories": [
+      "other"
+    ],
+    "tags": [
+      "tiktok",
+      "social-media",
+      "trending",
+      "verified-users",
+      "video-metadata"
+    ],
+    "pretty_name": "TikTok Data, post + poster (user) info, ~1 Million",
+    "size_categories": [
+      "100K<n<1M"
+    ]
+  }
+}

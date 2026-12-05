@@ -1,0 +1,25 @@
+{
+  "dataset": "EinzzCookie/tiktok-videos-users-info",
+  "revision": "68899264e287bef0fffe389e683fdb1043b2a03f",
+  "license": "MIT",
+  "sourceUrl": "https://huggingface.co/datasets/EinzzCookie/tiktok-videos-users-info/resolve/68899264e287bef0fffe389e683fdb1043b2a03f/tiktok_video_user_data.parquet",
+  "rowsInFile": 950656,
+  "rowGroups": 10,
+  "selectedCompressedBytes": 29675763,
+  "columnsCompressedBytes": {
+    "author.nickname": 7007203,
+    "author.unique_id": 6525618,
+    "aweme_id": 2379129,
+    "aweme_type": 123618,
+    "content_type": 299486,
+    "create_time": 1820252,
+    "desc": 8636080,
+    "is_ads": 6025,
+    "status.is_delete": 6025,
+    "status.is_prohibited": 6025,
+    "status.private_status": 357337,
+    "status.self_see": 6025,
+    "video.duration": 2502940
+  },
+  "startedAt": "2026-12-04T20:42:11.144943+00:00"
+}
