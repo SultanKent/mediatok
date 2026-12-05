@@ -23,7 +23,10 @@ function normalize(v) {
   const platform=text(v.provider || v.platform || v.source).toLowerCase();
   let source = v.local ? 'local' : (SOURCES[platform] || platform);
   let canonical = '';
-  try {
+  if (source === 'tiktok' && v.tiktokId) canonical = String(v.tiktokId);
+  else if (source === 'youtube' && v.youtubeId) canonical = String(v.youtubeId);
+  else if (source === 'instagram' && v.instagramId) canonical = String(v.instagramId);
+  else if (url) try {
     const u = new URL(url), host = u.hostname.toLowerCase();
     if (host === 'youtu.be' || host.endsWith('.youtube.com') || host === 'youtube.com') {
       source = 'youtube'; canonical = host === 'youtu.be' ? u.pathname.split('/')[1] : u.searchParams.get('v') || u.pathname.match(/^\/(?:shorts|embed)\/([^/]+)/)?.[1];

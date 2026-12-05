@@ -95,7 +95,7 @@ const visible = new IntersectionObserver(entries => {
 
 export function requestCoverFrame(img) {
   if (!img.dataset.coverProvider || !img.dataset.coverId) return false;
-  img.style.opacity = '0';
+  if (navigator.connection?.saveData) return false;
   visible.observe(img);
   return true;
 }

@@ -8,13 +8,52 @@ const worldsMetaPath = path.join(root, "scripts/ingestion/worlds.json");
 
 const rawCatalogSize = readFileSync(catalogPath).length;
 const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
+const normText = (s) => String(s || "").toLocaleLowerCase("ru").replaceAll("ё", "е");
+
+catalog.videos = catalog.videos.map((v) => {
+  const out = { id: v.id, provider: v.provider };
+  if (v.tiktokId) out.tiktokId = v.tiktokId;
+  if (v.youtubeId) out.youtubeId = v.youtubeId;
+  if (v.instagramId) out.instagramId = v.instagramId;
+  if (v.category) out.category = v.category;
+  if (v.series) out.series = v.series;
+  if (v.character && v.character !== v.series) out.character = v.character;
+  if (v.title) out.title = v.title;
+  if (v.channel) out.channel = v.channel;
+  if (v.channelUrl) out.channelUrl = v.channelUrl;
+  if (v.url) out.url = v.url;
+  if (v.poster) out.poster = v.poster;
+  if (v.thumbnail && v.thumbnail !== v.poster) out.thumbnail = v.thumbnail;
+  if (typeof v.durationSeconds === "number" && v.durationSeconds > 0) {
+    out.durationSeconds = Math.round(v.durationSeconds * 10) / 10;
+  }
+  if (v.creatorKnown === false) out.creatorKnown = false;
+  if (v.postedAt) out.postedAt = v.postedAt.replace(/\+00:00$/, "Z");
+  if (v.coverArt) out.coverArt = v.coverArt;
+  if (v.coverLabel && v.coverLabel !== "Обложка фандома") out.coverLabel = v.coverLabel;
+  if (Array.isArray(v.tags) && v.tags.length) {
+    const base = normText(`${v.title || ""} ${v.series || ""} ${v.character || ""} ${v.category || ""}`);
+    const extra = v.tags.filter((t) => t && t !== "медиаток" && !base.includes(normText(t)));
+    if (extra.length) out.tags = extra;
+  }
+  if (v.keywords) out.keywords = v.keywords;
+  return out;
+});
+
 writeFileSync(catalogPath, JSON.stringify(catalog), "utf8");
 const minCatalogSize = readFileSync(catalogPath).length;
 
+const rawMetricsSize = readFileSync(metricsPath).length;
 const metrics = JSON.parse(readFileSync(metricsPath, "utf8"));
+for (const row of Object.values(metrics)) {
+  if (row && typeof row === "object") delete row.measuredAt;
+}
 writeFileSync(metricsPath, JSON.stringify(metrics), "utf8");
+const minMetricsSize = readFileSync(metricsPath).length;
 
-console.log(`catalog.json: ${(rawCatalogSize / 1048576).toFixed(2)} MB -> ${(minCatalogSize / 1048576).toFixed(2)} MB`);
+console.log(
+  `catalog.json: ${(rawCatalogSize / 1048576).toFixed(2)} MB -> ${(minCatalogSize / 1048576).toFixed(2)} MB | metrics: ${(rawMetricsSize / 1024).toFixed(0)} KB -> ${(minMetricsSize / 1024).toFixed(0)} KB`
+);
 
 const worldsMeta = JSON.parse(readFileSync(worldsMetaPath, "utf8"));
 const worldCharsMap = new Map(worldsMeta.map((w) => [w.series, w.characters || []]));

@@ -65,9 +65,10 @@ export function providerLabel(provider) {
 
 export function mediaKey(item) {
   const provider = providerOf(item);
-  const parsed = parseMediaLink(item?.url);
   const externalId = provider === 'youtube' ? item?.youtubeId
     : provider === 'tiktok' ? item?.tiktokId
       : provider === 'instagram' ? item?.instagramId : item?.id || item?.src;
-  return `${provider}:${externalId || item?.externalId || (parsed?.provider === provider ? parsed.externalId : '') || item?.id || ''}`;
+  if (externalId || item?.externalId) return `${provider}:${externalId || item.externalId}`;
+  const parsed = parseMediaLink(item?.url);
+  return `${provider}:${(parsed?.provider === provider ? parsed.externalId : '') || item?.id || ''}`;
 }
