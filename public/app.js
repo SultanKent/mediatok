@@ -365,6 +365,14 @@ function showDialog(html,wide=false){if(!dialog.open)dialogResume=view==='feed'&
 dialog.addEventListener('close',()=>{if(dialogResume&&view==='feed'&&!document.hidden)media.resume();uploadFile=null;});dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
 function showArt(id){const a=artById(id);if(!a)return;showDialog(`${dialogHeader(a.work)}<img class="wallpaper-preview" src="${esc(a.src)}" alt="${esc(a.title)}"><div class="wallpaper-actions"><button class="primary-button" data-background="${a.id}">${icon('image')}Поставить фоном сайта</button><button class="secondary-button" data-save-art="${a.id}">${icon('bookmark')}${state.artSaved.includes(a.id)?'В коллекции':'В коллекцию'}</button><a class="secondary-button" href="${esc(safeURL(a.sourceDownload?a.assetUrl:a.sourceUrl))}" target="_blank" rel="noopener noreferrer">${icon('external')}${a.sourceDownload?'Официальный файл':'Открыть источник'}</a></div><p class="wallpaper-credit">${a.width} × ${a.height} · ${esc(a.attribution)}<br>Официальный арт. Права на изображение принадлежат его авторам.</p>`,true);}
 function applyBackground(){const a=artById(state.background);document.documentElement.style.setProperty('--wallpaper',a?`url("${a.src}")`:'none');}
+async function readComments(id){
+ const archive=await fetch(`/comment-archive/${id.slice(-2)}.json`,{signal:AbortSignal.timeout(3500)})
+  .then(r=>r.ok?r.json():null).catch(()=>null);
+ if(Array.isArray(archive?.[id]))return {comments:archive[id],archived:true};
+ const response=await fetch(`/api/comments/tiktok/${encodeURIComponent(id)}`,{signal:AbortSignal.timeout(8000)});
+ if(!response.ok)throw new Error('Comments unavailable');
+ return response.json();
+}
 function showComments(){
  const item=current();if(!item)return;
  const key=canonicalVideoId(item.id),provider=providerOf(item);
@@ -376,11 +384,10 @@ function showComments(){
  <div class="comment-list"><div id="source-comments" aria-live="polite">${id?'Загрузка комментариев TikTok…':''}</div>${original}<div id="local-comments">${mine()}</div></div>
  <form class="comment-form" id="comment-form"><input class="text-field" id="comment-input" required maxlength="500" placeholder="Комментарий на этом устройстве" aria-label="Личный комментарий"><button class="primary-button" type="submit">Сохранить</button></form>`);
  const source=$('#source-comments');
- if(id)fetch(`/api/comments/tiktok/${encodeURIComponent(id)}`,{signal:AbortSignal.timeout(8000)})
-  .then(async r=>{if(!r.ok)throw new Error();return r.json();})
-  .then(({comments})=>{
+ if(id)readComments(id)
+  .then(({comments,archived})=>{
    if(!source.isConnected)return;
-   source.innerHTML=comments.length?comments.map(c=>`<div class="comment"><span class="comment-avatar">${esc(Array.from(c.author)[0]||'T')}</span><div><strong>${esc(c.author)}</strong><small>TikTok</small><p>${esc(c.text)}</p></div></div>`).join(''):'TikTok не вернул текстовых комментариев.';
+   source.innerHTML=comments.length?comments.map(c=>`<div class="comment"><span class="comment-avatar">${esc(Array.from(c.author)[0]||'T')}</span><div><strong>${esc(c.author)}</strong><small>${archived?'Из архива TikTok':'TikTok'}</small><p>${esc(c.text)}</p></div></div>`).join(''):'TikTok не вернул текстовых комментариев.';
   }).catch(()=>{if(source.isConnected)source.textContent='Сейчас комментарии TikTok недоступны.';});
  $('#comment-form').addEventListener('submit',event=>{
   event.preventDefault();const input=$('#comment-input'),text=input.value.trim();if(!text)return;
