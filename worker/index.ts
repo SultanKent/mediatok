@@ -3,6 +3,7 @@ import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { handleMediaApi } from "../lib/media-api.mjs";
 import { loadTikTokComments } from "../lib/tiktok-comments.mjs";
+import { loadYouTubeComments, loadYouTubeReplies } from "../lib/youtube-comments.mjs";
 import { fetchBilibiliComments, searchBilibiliVideos } from "../lib/bilibili-api";
 import { INDEXNOW_KEY, renderRobotsTxt, renderSeoPage, renderSitemapXml } from "../lib/seo-pages";
 import mediatokHtml from "../public/index.html?raw";
@@ -110,6 +111,44 @@ const worker = {
     }
     if (url.pathname.startsWith('/api/comments/')) {
       if (request.method !== 'GET') return new Response(null, { status: 405 });
+      const ytVideoId = /^\/api\/comments\/youtube\/([A-Za-z0-9_-]{11})$/.exec(url.pathname)?.[1];
+      if (ytVideoId) {
+        if (request.headers.get('sec-fetch-site') === 'cross-site') {
+          return Response.json({ error: 'same_origin_required' }, { status: 403 });
+        }
+        const pageToken = url.searchParams.get('pageToken') || '';
+        const order = url.searchParams.get('order') === 'time' ? 'time' : 'relevance';
+        try {
+          const data = await loadYouTubeComments(ytVideoId, {
+            apiKey: env.YOUTUBE_API_KEY,
+            pageToken,
+            order,
+          });
+          return Response.json(data, { headers: { 'Cache-Control': 'public, max-age=180' } });
+        } catch (err) {
+          const code = err instanceof Error ? err.message : 'source_unavailable';
+          const status = code === 'invalid_id' || code === 'invalid_page_token' ? 400 : 503;
+          return Response.json({ error: code }, { status, headers: { 'Cache-Control': 'no-store' } });
+        }
+      }
+      const ytParentId = /^\/api\/comments\/youtube-replies\/([A-Za-z0-9._-]{8,64})$/.exec(url.pathname)?.[1];
+      if (ytParentId) {
+        if (request.headers.get('sec-fetch-site') === 'cross-site') {
+          return Response.json({ error: 'same_origin_required' }, { status: 403 });
+        }
+        const pageToken = url.searchParams.get('pageToken') || '';
+        try {
+          const data = await loadYouTubeReplies(ytParentId, {
+            apiKey: env.YOUTUBE_API_KEY,
+            pageToken,
+          });
+          return Response.json(data, { headers: { 'Cache-Control': 'public, max-age=180' } });
+        } catch (err) {
+          const code = err instanceof Error ? err.message : 'source_unavailable';
+          const status = code === 'invalid_id' || code === 'invalid_page_token' ? 400 : 503;
+          return Response.json({ error: code }, { status, headers: { 'Cache-Control': 'no-store' } });
+        }
+      }
       const biliAid = /^\/api\/comments\/bilibili\/(\d{1,18})$/.exec(url.pathname)?.[1];
       if (biliAid && !url.search) {
         try {

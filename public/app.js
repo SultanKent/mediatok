@@ -705,10 +705,14 @@ function timeAgo(ts){
  if(sec<3600)return `${Math.floor(sec/60)} мин назад`;
  if(sec<86400)return `${Math.floor(sec/3600)} ч назад`;
  if(sec<172800)return 'вчера';
- return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+ if(sec<25920000)return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+ return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});
 }
 function isSafeMediaImg(src){
  return typeof src==='string'&&(src.startsWith('/assets/')||/^https:\/\/i[0-2]\.hdslb\.com\/bfs\//.test(src));
+}
+function isSafeAvatarImg(src){
+ return typeof src==='string'&&/^https:\/\/(?:yt3\.ggpht\.com|yt3\.googleusercontent\.com|lh3\.googleusercontent\.com)\//.test(src);
 }
 function formatCommentBody(raw,emotes){
  const text=String(raw||'');
@@ -741,9 +745,36 @@ async function loadArchiveShard(shard){
  archiveShardCache.set(shard,req);
  return req;
 }
-async function readComments(provider,id,item){
- const cacheKey=`${provider}:${id}`;
- if(liveCommentsCache.has(cacheKey))return liveCommentsCache.get(cacheKey);
+async function readComments(provider,id,item,opts={}){
+ const order=opts.order==='time'?'time':'relevance';
+ const pageToken=opts.pageToken||'';
+ const cacheKey=provider==='youtube'?`${provider}:${id}:${order}`:`${provider}:${id}`;
+ if(!pageToken&&liveCommentsCache.has(cacheKey))return liveCommentsCache.get(cacheKey);
+ if(provider==='youtube'){
+  const qs=new URLSearchParams({order});
+  if(pageToken)qs.set('pageToken',pageToken);
+  const response=await fetch(`/api/comments/youtube/${encodeURIComponent(id)}?${qs}`,{signal:AbortSignal.timeout(9000)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+   const err=new Error(data?.error||'source_unavailable');
+   err.code=data?.error||'source_unavailable';
+   throw err;
+  }
+  const list=Array.isArray(data?.comments)?data.comments:[];
+  const prev=pageToken?liveCommentsCache.get(cacheKey):null;
+  const merged=prev?[...prev.comments,...list.filter(c=>!prev.comments.some(x=>x.id===c.id))]:list;
+  const res={
+   comments:merged,
+   total:Math.max(Number(prev?.total)||0,Number(data?.total)||0,merged.length),
+   nextPageToken:data?.nextPageToken||null,
+   disabled:Boolean(data?.disabled),
+   order,
+   provider:'youtube',
+   live:true,
+  };
+  liveCommentsCache.set(cacheKey,res);
+  return res;
+ }
  if(provider==='bilibili'){
   const richShard=await loadArchiveShard(biliCommentShard(id));
   const rich=richShard?.[id];
@@ -789,7 +820,7 @@ async function syncFeedCommentCount(item){
  if(!item||view!=='feed')return;
  const key=canonicalVideoId(item.id),localCount=currentComments(key).length;
  const provider=providerOf(item);
- const id=provider==='tiktok'?(item.tiktokId||item.externalId):provider==='bilibili'?(item.bilibiliId||item.externalId):'';
+ const id=provider==='tiktok'?(item.tiktokId||item.externalId):provider==='bilibili'?(item.bilibiliId||item.externalId):provider==='youtube'?(item.youtubeId||item.externalId):'';
  let remoteCount=0;
  if(provider==='tiktok'&&/^\d{16,22}$/.test(id)){
   const ck=`tiktok:${id}`;
@@ -809,13 +840,16 @@ async function syncFeedCommentCount(item){
     if(Array.isArray(shard?.[id]))remoteCount=shard[id].length;
    }
   }
+ }else if(provider==='youtube'&&/^[A-Za-z0-9_-]{11}$/.test(id)){
+  const ck=`youtube:${id}:relevance`;
+  if(liveCommentsCache.has(ck))remoteCount=liveCommentsCache.get(ck)?.total||liveCommentsCache.get(ck)?.comments?.length||0;
  }
  if(current()?.id!==item.id)return;
  const total=localCount+remoteCount;
  const label=$('[data-action="comments"] small',root);
  if(label)label.textContent=total>0?(total>=1000?compactCount(total):number(total)):'Обсудить';
 }
-function renderCommentCard({cid,author,text='',textRu='',likes=0,emotes=null,sticker=null,pictures=null,photoIds=null,replies=null,rcount=0,isMe=false,at=0,deleteIdx=-1,showRu=false}){
+function renderCommentCard({cid,rawId='',author,avatar='',text='',textRu='',likes=0,emotes=null,sticker=null,pictures=null,photoIds=null,replies=null,rcount=0,canExpandReplies=false,isMe=false,at=0,deleteIdx=-1,showRu=false}){
  const liked=state.commentLikes.includes(cid);
  const baseLikes=Number(likes)||0,shownLikes=baseLikes+(liked?1:0);
  const translatable=needsTranslation(text);
@@ -831,14 +865,17 @@ function renderCommentCard({cid,author,text='',textRu='',likes=0,emotes=null,sti
   localPids.map(pid=>`<button type="button" class="comment-photo-btn" data-photo-id="${esc(pid)}" aria-label="Открыть фото"><img data-idb-photo="${esc(pid)}" alt="Фото в комментарии" loading="lazy"></button>`).join('')
  }</div>`:'';
  const subList=Array.isArray(replies)&&replies.length?replies:[];
- const repliesHtml=subList.length?`<div class="comment-replies">${subList.map(sr=>{
+ const remainingReplies=Math.max(0,(Number(rcount)||0)-subList.length);
+ const repliesHtml=(subList.length||(canExpandReplies&&remainingReplies>0))?`<div class="comment-replies">${subList.map(sr=>{
   const sTr=translationCache.get(sr.text)||'';
   const sActive=(showRu&&sTr)?sTr:(sr.text||'');
   const sBody=formatCommentBody(sActive,sr.emotes);
   const sLikes=Number(sr.likes)||0;
-  return `<div class="comment-reply-item"><span class="reply-avatar" style="background:${avatarStyle(sr.author)}">${esc(avatarGlyph(sr.author))}</span><div class="reply-body"><div class="reply-meta"><strong>${esc(sr.author)}</strong>${sLikes?`<span class="reply-likes">♥ ${compactCount(sLikes)}</span>`:''}</div><p class="reply-text">${sBody.html}</p></div></div>`;
- }).join('')}${rcount>subList.length?`<span class="reply-more-count">Ещё ${number(rcount-subList.length)} ${plural(rcount-subList.length,['ответ','ответа','ответов'])} в ветке</span>`:''}</div>`:'';
- return `<article class="comment-card ${isMe?'comment-mine':''}"><span class="comment-avatar" style="background:${isMe?'linear-gradient(135deg,#d9bfff,#8d67e8)':avatarStyle(author)}">${esc(avatarGlyph(author))}</span><div class="comment-body"><div class="comment-meta"><strong>${esc(author)}</strong>${isMe?`<span class="comment-me-badge">Вы</span><time>${esc(timeAgo(at))}</time>`:''}${showRu&&translatedText?'<span class="comment-tr-tag">Перевод</span>':''}</div>${body.html?(body.emoteOnly?body.html:`<p class="comment-text">${body.html}</p>`):''}${stickerHtml}${photosHtml}<div class="comment-actions"><button type="button" data-reply-author="${esc(author)}">Ответить</button>${translatable?`<button type="button" class="comment-tr-btn ${showRu&&translatedText?'active':''}" data-toggle-tr="${esc(cid)}">${icon('globe')}${showRu&&translatedText?'Оригинал':'Перевести'}</button>`:''}${isMe&&deleteIdx>=0?`<button type="button" class="comment-delete" data-delete-comment="${deleteIdx}">Удалить</button>`:''}</div>${repliesHtml}</div><button type="button" class="comment-like ${liked?'liked':''}" data-like-comment="${esc(cid)}" data-base-likes="${baseLikes}" aria-label="Нравится комментарий" aria-pressed="${liked}">${icon('heart')}${shownLikes?`<small>${compactCount(shownLikes)}</small>`:''}</button></article>`;
+  const sAv=isSafeAvatarImg(sr.avatar)?`<img class="avatar-img" src="${esc(sr.avatar)}" referrerpolicy="no-referrer" alt="" loading="lazy">`:'';
+  return `<div class="comment-reply-item"><span class="reply-avatar" style="background:${avatarStyle(sr.author)}">${esc(avatarGlyph(sr.author))}${sAv}</span><div class="reply-body"><div class="reply-meta"><strong>${esc(sr.author)}</strong>${sr.at?`<time>${esc(timeAgo(sr.at))}</time>`:''}${sLikes?`<span class="reply-likes">♥ ${compactCount(sLikes)}</span>`:''}</div><p class="reply-text">${sBody.html}</p></div></div>`;
+ }).join('')}${remainingReplies>0?(canExpandReplies&&rawId?`<button type="button" class="reply-expand-btn" data-expand-replies="${esc(rawId)}">Показать ещё ${number(remainingReplies)} ${plural(remainingReplies,['ответ','ответа','ответов'])}</button>`:`<span class="reply-more-count">Ещё ${number(remainingReplies)} ${plural(remainingReplies,['ответ','ответа','ответов'])} в ветке</span>`):''}</div>`:'';
+ const avImg=isSafeAvatarImg(avatar)?`<img class="avatar-img" src="${esc(avatar)}" referrerpolicy="no-referrer" alt="" loading="lazy">`:'';
+ return `<article class="comment-card ${isMe?'comment-mine':''}"><span class="comment-avatar" style="background:${isMe?'linear-gradient(135deg,#d9bfff,#8d67e8)':avatarStyle(author)}">${esc(avatarGlyph(author))}${avImg}</span><div class="comment-body"><div class="comment-meta"><strong>${esc(author)}</strong>${isMe?'<span class="comment-me-badge">Вы</span>':''}${at?`<time>${esc(timeAgo(at))}</time>`:''}${showRu&&translatedText?'<span class="comment-tr-tag">Перевод</span>':''}</div>${body.html?(body.emoteOnly?body.html:`<p class="comment-text">${body.html}</p>`):''}${stickerHtml}${photosHtml}<div class="comment-actions"><button type="button" data-reply-author="${esc(author)}">Ответить</button>${translatable?`<button type="button" class="comment-tr-btn ${showRu&&translatedText?'active':''}" data-toggle-tr="${esc(cid)}">${icon('globe')}${showRu&&translatedText?'Оригинал':'Перевести'}</button>`:''}${isMe&&deleteIdx>=0?`<button type="button" class="comment-delete" data-delete-comment="${deleteIdx}">Удалить</button>`:''}</div>${repliesHtml}</div><button type="button" class="comment-like ${liked?'liked':''}" data-like-comment="${esc(cid)}" data-base-likes="${baseLikes}" aria-label="Нравится комментарий" aria-pressed="${liked}">${icon('heart')}${shownLikes?`<small>${compactCount(shownLikes)}</small>`:''}</button></article>`;
 }
 function commentSkeleton(){
  return `<div class="comment-skeletons" aria-hidden="true">${[1,2,3].map(()=>`<div class="comment-skeleton"><span class="sk-av"></span><div class="sk-lines"><span class="sk-name"></span><span class="sk-text"></span></div></div>`).join('')}</div>`;
@@ -850,11 +887,18 @@ const QUICK_REACTIONS=['🔥 Пик','💜 В самое сердце','⚡ Му
 function showComments(){
  const item=current();if(!item)return;
  const key=canonicalVideoId(item.id),provider=providerOf(item);
- const id=provider==='tiktok'?(item.tiktokId||item.externalId||parseMediaLink(item.url)?.externalId):provider==='bilibili'?(item.bilibiliId||item.externalId||parseMediaLink(item.url)?.externalId):'';
- const cacheKey=id?`${provider}:${id}`:'';
- const url=safeURL(item.url),cachedSource=cacheKey&&liveCommentsCache.get(cacheKey);
- let sourceList=cachedSource?.comments||[];
- let sourceTotal=Number(cachedSource?.total)||sourceList.length;
+ const id=provider==='tiktok'?(item.tiktokId||item.externalId||parseMediaLink(item.url)?.externalId)
+  :provider==='bilibili'?(item.bilibiliId||item.externalId||parseMediaLink(item.url)?.externalId)
+  :provider==='youtube'?(item.youtubeId||item.externalId||parseMediaLink(item.url)?.youtubeId):'';
+ let ytOrder='relevance';
+ const currentCacheKey=()=>id?(provider==='youtube'?`${provider}:${id}:${ytOrder}`:`${provider}:${id}`):'';
+ const url=safeURL(item.url);
+ const initCache=currentCacheKey()&&liveCommentsCache.get(currentCacheKey());
+ let sourceList=initCache?.comments||[];
+ let sourceTotal=Number(initCache?.total)||sourceList.length;
+ let nextPageToken=initCache?.nextPageToken||null;
+ let commentsDisabled=Boolean(initCache?.disabled);
+ let loadingMore=false,translateAllActive=false;
  const translatedIds=new Set();
  const seedPretranslated=list=>{
   for(let i=0;i<list.length;i++){
@@ -907,11 +951,17 @@ function showComments(){
  const renderSource=list=>{
   const cards=list.map((c,i)=>{
    const cid=`${provider}:${id}:${c.id||i}`;
-   return renderCommentCard({cid,author:c.author,text:c.text||'',textRu:c.textRu||'',likes:c.likes||0,emotes:c.emotes||null,pictures:c.pictures||null,replies:c.replies||null,rcount:c.rcount||0,showRu:translatedIds.has(cid)});
+   const canExpand=provider==='youtube'&&Boolean(c.id)&&((Number(c.rcount)||0)>(c.replies?.length||0)||Boolean(c.repliesNextToken));
+   return renderCommentCard({cid,rawId:c.id||'',author:c.author,avatar:c.avatar||'',text:c.text||'',textRu:c.textRu||'',likes:c.likes||0,at:c.at||0,emotes:c.emotes||null,pictures:c.pictures||null,replies:c.replies||null,rcount:c.rcount||0,canExpandReplies:canExpand,showRu:translatedIds.has(cid)});
   }).join('');
-  const moreNote=sourceTotal>list.length&&url
-   ?`<div class="comments-more-note"><span>Показаны топ-${list.length} из ${number(sourceTotal)} комментариев</span><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Все на ${esc(providerLabel(provider))} ${icon('external')}</a></div>`:'';
-  return cards+moreNote;
+  let footer='';
+  if(provider==='youtube'&&nextPageToken){
+   const totalLbl=Math.max(sourceTotal,list.length);
+   footer=`<button type="button" class="comments-load-more" id="load-more-comments" ${loadingMore?'disabled':''}>${loadingMore?'Загружаем ещё…':`Загрузить ещё комментарии <small>(${number(list.length)} из ${number(totalLbl)})</small>`}</button>`;
+  }else if(sourceTotal>list.length&&url){
+   footer=`<div class="comments-more-note"><span>Показаны топ-${list.length} из ${number(sourceTotal)} комментариев</span><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Все на ${esc(providerLabel(provider))} ${icon('external')}</a></div>`;
+  }
+  return cards+footer;
  };
  const repaintComments=()=>{
   const localBox=$('#local-comments'),sourceBox=$('#source-comments');
@@ -945,17 +995,18 @@ function showComments(){
   if(reacts)reacts.hidden=open;
   if(open)renderPickerGrid();
  };
- const updateTotal=()=>{
+ const updateTotal=(emptyMsg)=>{
   const n=currentComments(key).length+Math.max(sourceList.length,sourceTotal);
   const formatted=n>=1000?compactCount(n):(n?number(n):'0');
   const badge=$('#comments-badge');if(badge)badge.textContent=formatted;
   const rail=$('[data-action="comments"] small',root);if(rail)rail.textContent=n>0?formatted:'Обсудить';
   const emptyBox=$('#comments-empty-slot');
-  if(emptyBox)emptyBox.innerHTML=(!currentComments(key).length&&!sourceList.length)?commentEmptyState():'';
+  if(emptyBox)emptyBox.innerHTML=(!currentComments(key).length&&!sourceList.length)?commentEmptyState(emptyMsg):'';
   syncTranslateBtn();
  };
  const posterUrl=feedPosterSrc(item);
  const initTotal=currentComments(key).length+Math.max(sourceList.length,sourceTotal);
+ const ytSortBar=provider==='youtube'&&id?`<div class="comments-sort-bar" role="tablist" aria-label="Сортировка комментариев"><button type="button" class="${ytOrder==='relevance'?'active':''}" data-yt-order="relevance">Популярные</button><button type="button" class="${ytOrder==='time'?'active':''}" data-yt-order="time">Сначала новые</button></div>`:'';
  showDialog(`
   <div class="dialog-header comments-header">
    <div class="comments-title-wrap"><h2 id="dialog-title">Комментарии</h2><span class="comments-badge" id="comments-badge">${initTotal>=1000?compactCount(initTotal):number(initTotal)}</span></div>
@@ -967,15 +1018,16 @@ function showComments(){
   <div class="comments-context">
    <img src="${esc(posterUrl)}" referrerpolicy="no-referrer" data-fallback-src="${esc(imgFor(item))}" alt="" id="comments-ctx-img">
    <div class="comments-context-info">
-    <span class="comments-fandom">✦ ${esc(item.series||'Эдит')}${provider==='bilibili'?' · Bilibili':''}</span>
+    <span class="comments-fandom">✦ ${esc(item.series||'Эдит')}${provider==='bilibili'?' · Bilibili':provider==='youtube'?' · YouTube':''}</span>
     <strong>${esc(cleanTitle(item.title))}</strong>
    </div>
    ${url?`<a class="comments-source-pill" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Источник ${icon('external')}</a>`:''}
   </div>
+  ${ytSortBar}
   <div class="comment-list" id="comment-list">
    <div id="local-comments">${renderMine()}</div>
-   <div id="source-comments" aria-live="polite">${cachedSource?renderSource(sourceList):(id?commentSkeleton():'')}</div>
-   <div id="comments-empty-slot">${!id&&!currentComments(key).length?commentEmptyState():(cachedSource&&!sourceList.length&&!currentComments(key).length?commentEmptyState():'')}</div>
+   <div id="source-comments" aria-live="polite">${initCache?renderSource(sourceList):(id?commentSkeleton():'')}</div>
+   <div id="comments-empty-slot">${!id&&!currentComments(key).length?commentEmptyState():(initCache&&!sourceList.length&&!currentComments(key).length?commentEmptyState(commentsDisabled?'Автор отключил комментарии под этим видео на YouTube.':undefined):'')}</div>
   </div>
   <div class="comments-composer-wrap">
    <div class="comment-attach-preview" id="comment-attach-preview" hidden></div>
@@ -1001,6 +1053,7 @@ function showComments(){
  const ctxImg=$('#comments-ctx-img');
  if(ctxImg)ctxImg.addEventListener('error',()=>{if(ctxImg.dataset.done)return;ctxImg.dataset.done='1';ctxImg.src=ctxImg.dataset.fallbackSrc;},{once:true});
  const source=$('#source-comments'),listEl=$('#comment-list'),input=$('#comment-input'),photoInput=$('#comment-photo-input');
+ if(listEl)listEl.addEventListener('error',e=>{if(e.target?.classList?.contains('avatar-img'))e.target.remove();},true);
  hydrateCommentPhotos($('#local-comments'));
  syncTranslateBtn();
  const addDraftFiles=files=>{
@@ -1061,14 +1114,12 @@ function showComments(){
   }
   translatingAll=true;syncTranslateBtn();
   try{
-   // Phase 1: translate first 8 visible top comments immediately for instant Russian readout!
    const firstWave=need.filter(f=>!f.isSub).slice(0,8);
    if(firstWave.length){
     await translateBatch(firstWave.map(f=>f.text));
     firstWave.forEach(f=>{if(translationCache.has(f.text))translatedIds.add(f.cid);});
     if(source?.isConnected)repaintComments();
    }
-   // Phase 2: translate remaining comments & nested sub-replies smoothly in the background!
    const rest=foreign.filter(f=>!translationCache.has(f.text));
    if(rest.length&&source?.isConnected){
     await translateBatch(rest.map(f=>f.text));
@@ -1080,28 +1131,108 @@ function showComments(){
    if(source?.isConnected)repaintComments();
   }
  };
- if(id&&!cachedSource){
-  readComments(provider,id,item)
-   .then(({comments,total})=>{
-    if(!source?.isConnected)return;
-    sourceList=Array.isArray(comments)?comments:[];
-    sourceTotal=Number(total)||sourceList.length;
-    seedPretranslated(sourceList);
+ const fetchSourcePage=async(pageToken='')=>{
+  if(!id||!source?.isConnected)return;
+  const reqOrder=ytOrder;
+  if(!pageToken){
+   source.innerHTML=commentSkeleton();
+   const emptyBox=$('#comments-empty-slot');if(emptyBox)emptyBox.innerHTML='';
+  }else{
+   loadingMore=true;
+   const btn=$('#load-more-comments');if(btn){btn.disabled=true;btn.textContent='Загружаем ещё…';}
+  }
+  try{
+   const res=await readComments(provider,id,item,{order:reqOrder,pageToken});
+   if(!source?.isConnected||ytOrder!==reqOrder)return;
+   sourceList=Array.isArray(res.comments)?res.comments:[];
+   sourceTotal=Number(res.total)||sourceList.length;
+   nextPageToken=res.nextPageToken||null;
+   commentsDisabled=Boolean(res.disabled);
+   loadingMore=false;
+   seedPretranslated(sourceList);
+   if(translateAllActive){
+    const need=allForeignTexts().filter(f=>!translationCache.has(f.text));
+    if(need.length){
+     translatingAll=true;syncTranslateBtn();
+     await translateBatch(need.slice(0,50).map(f=>f.text)).catch(()=>{});
+     allForeignTexts().forEach(f=>{if(translationCache.has(f.text))translatedIds.add(f.cid);});
+     translatingAll=false;
+    }
+   }
+   source.innerHTML=renderSource(sourceList);
+   updateTotal(commentsDisabled?'Автор отключил комментарии под этим видео на YouTube.':undefined);
+   if(!pageToken)void autoTranslateBilibili();
+  }catch(err){
+   loadingMore=false;
+   if(!source?.isConnected)return;
+   if(pageToken){
     source.innerHTML=renderSource(sourceList);
-    updateTotal();
-    void autoTranslateBilibili();
-   }).catch(()=>{
-    if(!source?.isConnected)return;
-    sourceList=[];sourceTotal=0;source.innerHTML='';
-    if(!currentComments(key).length)$('#comments-empty-slot').innerHTML=commentEmptyState('Внешние комментарии сейчас недоступны, но ты можешь оставить заметку, стикер или фото.');
-    updateTotal();
-   });
- }else if(cachedSource&&provider==='bilibili'){
-  void autoTranslateBilibili();
- }
+    toast('Не удалось загрузить следующую страницу комментариев');
+    return;
+   }
+   sourceList=[];sourceTotal=0;nextPageToken=null;source.innerHTML='';
+   const msg=err?.code==='missing_api_key'
+    ?'Для загрузки всех комментариев YouTube нужно подключить ключ YOUTUBE_API_KEY в Cloudflare Workers.'
+    :err?.code==='quota_exceeded'
+    ?'Дневная квота YouTube API исчерпана — обновится завтра. Ты всё равно можешь оставить свой комментарий!'
+    :'Внешние комментарии сейчас недоступны, но ты можешь оставить заметку, стикер или фото.';
+   updateTotal(msg);
+  }
+ };
+ if(id&&!initCache)void fetchSourcePage('');
+ else if(initCache&&provider==='bilibili')void autoTranslateBilibili();
  $('#dialog-content').onclick=async e=>{
   const closeLb=e.target.closest('[data-close-lightbox]');
   if(closeLb||e.target.id==='comment-lightbox'){const lb=$('#comment-lightbox');if(lb)lb.hidden=true;return;}
+  const ytOrderBtn=e.target.closest('[data-yt-order]');
+  if(ytOrderBtn&&provider==='youtube'){
+   const nextOrder=ytOrderBtn.dataset.ytOrder==='time'?'time':'relevance';
+   if(nextOrder===ytOrder)return;
+   ytOrder=nextOrder;
+   $$('[data-yt-order]').forEach(b=>b.classList.toggle('active',b.dataset.ytOrder===ytOrder));
+   const hit=liveCommentsCache.get(currentCacheKey());
+   if(hit){
+    sourceList=hit.comments||[];sourceTotal=Number(hit.total)||sourceList.length;
+    nextPageToken=hit.nextPageToken||null;commentsDisabled=Boolean(hit.disabled);
+    source.innerHTML=renderSource(sourceList);updateTotal();
+   }else void fetchSourcePage('');
+   return;
+  }
+  if(e.target.closest('#load-more-comments')&&nextPageToken&&!loadingMore){
+   void fetchSourcePage(nextPageToken);
+   return;
+  }
+  const expandBtn=e.target.closest('[data-expand-replies]');
+  if(expandBtn&&provider==='youtube'){
+   const parentId=expandBtn.dataset.expandReplies;
+   const target=sourceList.find(c=>c.id===parentId);
+   if(!target)return;
+   expandBtn.disabled=true;expandBtn.textContent='Загружаем ответы…';
+   try{
+    const qs=new URLSearchParams();
+    if(target.repliesNextToken)qs.set('pageToken',target.repliesNextToken);
+    const r=await fetch(`/api/comments/youtube-replies/${encodeURIComponent(parentId)}${qs.toString()?`?${qs}`:''}`,{signal:AbortSignal.timeout(8000)});
+    if(!r.ok)throw new Error('failed');
+    const data=await r.json();
+    const incoming=Array.isArray(data?.replies)?data.replies:[];
+    const prev=target.repliesLoadedAll?(target.replies||[]):[];
+    const merged=[...prev,...incoming.filter(x=>!prev.some(p=>p.id===x.id))];
+    target.replies=merged;
+    target.repliesLoadedAll=true;
+    target.repliesNextToken=data?.nextPageToken||null;
+    if(!target.repliesNextToken)target.rcount=merged.length;
+    if(translateAllActive){
+     const need=merged.filter(sr=>needsTranslation(sr.text)&&!translationCache.has(sr.text)).map(sr=>sr.text);
+     if(need.length)await translateBatch(need).catch(()=>{});
+     translatedIds.add(`${key}:src:${target.id}`);
+    }
+    if(source?.isConnected)repaintComments();
+   }catch{
+    toast('Не удалось загрузить ветку ответов');
+    if(source?.isConnected)repaintComments();
+   }
+   return;
+  }
   const zoomBtn=e.target.closest('.comment-photo-btn');
   if(zoomBtn){
    let src=zoomBtn.dataset.zoomSrc;
@@ -1113,12 +1244,15 @@ function showComments(){
   const trAllBtn=e.target.closest('#translate-all-btn');
   if(trAllBtn&&!translatingAll){
    const foreign=allForeignTexts();if(!foreign.length)return;
-   const allShown=foreign.every(f=>translatedIds.has(f.cid)&&translationCache.has(f.text));
+   const topForeign=foreign.filter(f=>!f.isSub);
+   const allShown=(topForeign.length?topForeign:foreign).every(f=>translatedIds.has(f.cid)&&translationCache.has(f.text));
    if(allShown){
+    translateAllActive=false;
     foreign.forEach(f=>translatedIds.delete(f.cid));
     repaintComments();
     return;
    }
+   translateAllActive=true;
    translatingAll=true;syncTranslateBtn();
    try{
     await translateBatch(foreign.map(f=>f.text));

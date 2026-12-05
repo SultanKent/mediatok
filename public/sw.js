@@ -1,4 +1,4 @@
-const CACHE='mediatok-shell-v8.23.0';
+const CACHE='mediatok-shell-v8.24.0';
 const SHELL=['/','/index.html','/style.css','/watch.css','/immersive.css','/player-layout.css','/social.css','/app.js','/mods.js','/mods.css','/media-player.js','/cover-frames.js','/providers.js','/media-library.js','/recommendations.mjs','/assets/favicon.svg','/manifest.webmanifest','/assets/mediatok-192.png','/assets/mediatok-512.png','/assets/mediatok-180.png','/install.html','/install.js'];
 const DATA=['/catalog.json','/bilibili-catalog.json','/recommendation-metrics.json'];
 const CACHEABLE=new Set([...SHELL,...DATA]);
