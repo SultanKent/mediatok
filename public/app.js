@@ -205,8 +205,11 @@ function renderHome(){
  const last=findVideo(state.lastVideo);
  root.innerHTML=`<div class="page-intro"><div><h1>Твоя сторона интернета<span class="accent-dot">.</span></h1><p>Эдиты, которые хочется пересматривать.</p></div><span class="catalog-badge">${icon('spark')}${editCount(catalog.videos.length)}</span></div><section class="hero"><img src="${esc(artById('subahibi-hero')?.src||worldArt('Subahibi'))}" alt="Официальный арт Subahibi — Юки Минаками" fetchpriority="high"><div class="hero-content"><div class="hero-kicker">${icon('spark')} MADE FOR YOUR OBSESSION</div><h2>Всё, что ты<br>называешь <em>пиком.</em></h2><p>${worldCount(worldNames().length)}. Любимые персонажи.<br>Твоя собственная бесконечная лента.</p><div class="hero-actions"><button class="primary-button" data-action="start-home-feed">${icon('play')}Включить медиаток</button><button class="text-button" data-action="random-feed">${icon('shuffle')}Перемешать</button></div></div><span class="hero-sticker">MEDIATOK COLLECTION</span><button class="hero-caption" data-world="Subahibi">SUBAHIBI · KEROQ / FRONTWING</button></section><div class="mobile-quick-links" aria-label="Быстрые разделы"><button data-view="worlds">${icon('compass')}<span>Фандомы · ${worldNames().length}</span></button><button data-view="catalog">${icon('grid')}<span>Каталог</span></button><button data-view="saved">${icon('bookmark')}<span>Коллекция${state.saved.length?` · ${state.saved.length}`:''}</span></button></div>${last?`<button class="continue-card" data-video="${esc(last.id)}"><img src="${esc(imgFor(last))}" alt="" loading="lazy"><span><small>ПРОДОЛЖИТЬ СМОТРЕТЬ</small><strong>${esc(cleanTitle(last.title))}</strong></span>${icon('play')}</button>`:''}${sectionTitle('Выбирай настроение',undefined,'worlds',`Все фандомы (${worldNames().length})`)} ${mixCards()}${providerRow()}${filterRow()}<div class="section-title home-recommendations-title"><div><h2>${esc(category==='Все'?'На повторе':category)}</h2><span class="count">${number(items.length)}</span></div><div class="home-recommendation-actions"><button data-action="refresh-home">${icon('shuffle')} Обновить рекомендации</button><button data-view="catalog">Весь каталог</button></div></div><div id="home-recommendations">${homePicks.length?videoGrid(homePicks):empty('search','Пока тихо','Попробуй другой фильтр.','Все эдиты','catalog')}</div>`;
  if(!document.hidden&&!getMods().saver&&!navigator.connection?.saveData&&homePicks.length){
-  void prepareNextVideo(homePicks[0],{bufferMedia:true});
-  if(homePicks[1])void prepareNextVideo(homePicks[1],{bufferMedia:false});
+  warmTikTokPlayer();
+  for(const pick of homePicks.slice(0,2)){
+   if(providerOf(pick)==='tiktok'&&/^\d{16,22}$/.test(pick.tiktokId)){const im=new Image();im.src=`/api/cover/tiktok/${pick.tiktokId}`;}
+   else void prepareNextVideo(pick,{bufferMedia:pick===homePicks[0]});
+  }
  }
 }
 function renderCatalog(){
@@ -253,23 +256,76 @@ function applyPlayerCapabilities(caps){
  const tap=$('#media-tap');if(tap)tap.hidden=!caps.play;
 }
 function playerControls(item){return `<div class="player-panel"><input class="progress" data-capability="seek" id="watch-progress" type="range" min="0" max="1000" value="0" aria-label="Позиция воспроизведения"><div class="media-controls"><button data-capability="play" id="play-control" data-action="play" aria-label="Воспроизвести">${icon('play')}</button><button data-capability="mute" id="mute-control" data-action="mute" aria-label="${muted?'Включить звук':'Выключить звук'}">${icon(muted?'muted':'volume')}</button><span data-capability="time" class="media-time" id="media-time">0:00 / ${item.durationSeconds?clock(item.durationSeconds):'—'}</span><span id="external-control-note" hidden>${icon('instagram')}Управление внутри ролика</span><span class="controls-space"></span><button data-capability="speed" id="speed-control" data-action="speed" aria-label="Скорость воспроизведения" title="Скорость">${getMods().speed}×</button><button data-action="format" class="format-control" aria-label="Изменить формат экрана" title="Вертикальный или широкий формат">${widePlayer?'16:9':'9:16'}</button><button data-capability="fullscreen" data-action="fullscreen" aria-label="Полный экран" title="Полный экран">${icon('expand')}</button></div></div>`;}
-let immersive=false, startTimer, started=false, feedOrigin='home', lastStartTime=null;
+let immersive=false, startTimer, unlockTimer, started=false, feedOrigin='home', lastStartTime=null, tiktokWarmed=false;
+const creditCache=new Map();
+function warmTikTokPlayer(){
+ if(tiktokWarmed||document.hidden||getMods().saver||navigator.connection?.saveData)return;
+ const sample=catalog.videos.find(v=>/^\d{16,22}$/.test(v.tiktokId));
+ if(!sample)return;
+ tiktokWarmed=true;
+ setTimeout(()=>{
+  if(document.hidden||view==='feed')return;
+  const f=document.createElement('iframe');
+  f.setAttribute('aria-hidden','true');
+  f.tabIndex=-1;
+  f.referrerPolicy='strict-origin-when-cross-origin';
+  f.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;top:0;border:0';
+  f.src=`https://www.tiktok.com/player/v1/${sample.tiktokId}?controls=0&autoplay=0&muted=1&rel=0`;
+  const cleanup=()=>{f.src='about:blank';f.remove();};
+  f.addEventListener('load',()=>setTimeout(cleanup,600),{once:true});
+  setTimeout(cleanup,4500);
+  document.body.append(f);
+ },350);
+}
+async function enrichTikTokCredit(item){
+ const id=item?.tiktokId;if(!/^\d{16,22}$/.test(id))return;
+ let info=creditCache.get(id);
+ if(info===undefined){
+  creditCache.set(id,null);
+  try{
+   const r=await fetch(`/api/media/tiktok/${id}`,{credentials:'same-origin',signal:AbortSignal.timeout(4000)});
+   info=r.ok?await r.json():null;
+   creditCache.set(id,info);
+  }catch{info=null;}
+ }
+ if(!info||current()?.tiktokId!==id)return;
+ const label=(info.author?.name||info.author?.handle||'').slice(0,100);
+ if(label){
+  const creator=$('.watch-creator > div > strong',root);if(creator)creator.textContent=label;
+  const initial=$('.watch-creator .creator-initial',root);if(initial)initial.textContent=Array.from(label)[0]||'M';
+ }
+ try{
+  const url=new URL(info.sourceUrl);
+  if(url.protocol==='https:'&&url.hostname==='www.tiktok.com'){
+   const link=$('.watch-creator > div > a',root);if(link)link.href=url.href;
+  }
+ }catch{}
+}
 function tiktokWaiting(){
  return providerOf(current())==='tiktok' && currentPlayerMode!=='native' && !started;
+}
+function unlockTikTokTap(){
+ if(started||view!=='feed'||providerOf(current())!=='tiktok')return;
+ clearTimeout(unlockTimer);clearTimeout(startTimer);
+ const screen=$('#media-screen');
+ screen?.classList.remove('awaiting-frame');
+ screen?.classList.add('tap-to-start');
+ const loading=$('#media-loading');if(loading)loading.hidden=true;
+ const status=$('#player-status');if(status)status.textContent='Нажми для запуска';
 }
 function confirmPlayback(){
  if(started)return;
  started=true;
- clearTimeout(startTimer);
+ clearTimeout(startTimer);clearTimeout(unlockTimer);
  const screen=$('#media-screen');
- screen?.classList.remove('awaiting-frame');
+ screen?.classList.remove('awaiting-frame','tap-to-start');
  const loading=$('#media-loading');if(loading)loading.hidden=true;
  const fail=$('#media-failure');if(fail)fail.hidden=true;
 }
 function setImmersive(value){
  immersive=value;
  document.body.classList.toggle('immersive-feed',value);
- clearTimeout(startTimer);
+ clearTimeout(startTimer);clearTimeout(unlockTimer);
 }
 function waitForStart(ms){
  clearTimeout(startTimer);
@@ -299,9 +355,15 @@ async function toggleImmersive(){
 }
 function prepareNeighbor(){
  if(view!=='feed'||feed.length<2||document.hidden||getMods().saver||navigator.connection?.saveData)return;
- void prepareNextVideo(feed[(activeIndex+1)%feed.length],{bufferMedia:true});
- if(feed.length>2)void prepareNextVideo(feed[(activeIndex+2)%feed.length],{bufferMedia:true});
- if(feed.length>3)void prepareNextVideo(feed[(activeIndex+3)%feed.length],{bufferMedia:false});
+ for(const offset of [1,2]){
+  if(feed.length<=offset)break;
+  const next=feed[(activeIndex+offset)%feed.length];
+  if(providerOf(next)==='tiktok'){
+   if(/^\d{16,22}$/.test(next.tiktokId)){const im=new Image();im.src=`/api/cover/tiktok/${next.tiktokId}`;}
+  }else{
+   void prepareNextVideo(next,{bufferMedia:offset===1});
+  }
+ }
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPreparedVideo();});
 document.addEventListener('pointerdown',e=>{
@@ -309,15 +371,21 @@ document.addEventListener('pointerdown',e=>{
  const card=e.target.closest?.('[data-video]');
  if(!card)return;
  const item=findVideo(card.dataset.video);
- if(item)void prepareNextVideo(item,{bufferMedia:true});
+ if(!item)return;
+ if(providerOf(item)==='tiktok'){
+  warmTikTokPlayer();
+  if(/^\d{16,22}$/.test(item.tiktokId)){const im=new Image();im.src=`/api/cover/tiktok/${item.tiktokId}`;}
+ }else void prepareNextVideo(item,{bufferMedia:true});
 },{passive:true});
 const media=createMediaPlayer({
  onCapabilities:applyPlayerCapabilities,
  onMode(info){
- started=false;lastStartTime=null;
- $('#media-screen')?.classList.toggle('awaiting-frame',info.provider==='tiktok'&&info.mode!=='native');
- currentPlayerMode=info.mode;currentEmbedState=null;syncEmbedPauseCover();const screen=$('#media-screen');if(screen)screen.classList.toggle('direct-media',info.mode==='native'&&['tiktok','instagram'].includes(info.provider));const status=$('#player-status');if(status)status.textContent=playerStatus();const loading=$('#media-loading');if(loading)loading.hidden=false;const failure=$('#media-failure');if(failure)failure.hidden=true;},
- onEmbedState(info){if(info.provider!=='tiktok'||currentPlayerMode!=='embed-api')return;currentEmbedState=info.state;if(started && info.state===2)$('#media-loading').hidden=true;syncEmbedPauseCover();const status=$('#player-status');if(status)status.textContent=playerStatus();},
+ started=false;lastStartTime=null;clearTimeout(unlockTimer);
+ const screen=$('#media-screen');
+ screen?.classList.remove('tap-to-start');
+ screen?.classList.toggle('awaiting-frame',info.provider==='tiktok'&&info.mode!=='native');
+ currentPlayerMode=info.mode;currentEmbedState=null;syncEmbedPauseCover();if(screen)screen.classList.toggle('direct-media',info.mode==='native'&&['tiktok','instagram'].includes(info.provider));const status=$('#player-status');if(status)status.textContent=playerStatus();const loading=$('#media-loading');if(loading)loading.hidden=false;const failure=$('#media-failure');if(failure)failure.hidden=true;},
+ onEmbedState(info){if(info.provider!=='tiktok'||currentPlayerMode!=='embed-api')return;currentEmbedState=info.state;if(info.state===1)confirmPlayback();if(started && info.state===2)$('#media-loading').hidden=true;syncEmbedPauseCover();const status=$('#player-status');if(status)status.textContent=playerStatus();},
  onSource(info){prepareNeighbor();const item=current();if(!item||providerOf(item)!==info.provider)return;const id=String(item.tiktokId||item.instagramId||item.externalId||parseMediaLink(item.url)?.externalId||'');if(id!==info.id)return;const name=typeof info.author?.name==='string'?info.author.name.slice(0,100):'';const handle=typeof info.author?.handle==='string'?info.author.handle.slice(0,64):'';const label=name||handle;if(label){const creator=$('.watch-creator > div > strong',root);if(creator)creator.textContent=label;const initial=$('.watch-creator .creator-initial',root);if(initial)initial.textContent=Array.from(label)[0]||'M';}try{const url=new URL(info.sourceUrl);if(url.protocol==='https:'&&url.hostname===(info.provider==='tiktok'?'www.tiktok.com':'www.instagram.com')){const link=$('.watch-creator > div > a',root);if(link)link.href=url.href;}}catch{/* The existing source link remains available. */}},
  onReady(info){
  prepareNeighbor();
@@ -325,7 +393,8 @@ const media=createMediaPlayer({
  if(el){
   if(tiktokWaiting()){
    el.hidden=false;
-   if(currentPlayerMode.startsWith('embed'))waitForStart(9000);
+   clearTimeout(unlockTimer);
+   unlockTimer=setTimeout(unlockTikTokTap,info?.apiReady?650:1400);
   }else el.hidden=true;
  }
  const fail=$('#media-failure');if(fail)fail.hidden=true;const status=$('#player-status');if(status)status.textContent=playerStatus(media.isPaused());},
@@ -335,29 +404,40 @@ const media=createMediaPlayer({
  if(sound){sound.innerHTML=icon(value?'muted':'volume');sound.setAttribute('aria-label',value?'Включить звук':'Выключить звук');}
  const button=$('#mute-control');if(button){button.innerHTML=icon(muted?'muted':'volume');button.setAttribute('aria-label',muted?'Включить звук':'Выключить звук');}},
  onTime(t,d){
- if(tiktokWaiting() && d>0 && t>0){
-  if(lastStartTime!==null && t>lastStartTime && !media.isPaused())confirmPlayback();
-  lastStartTime=t;
- }
+ if(tiktokWaiting() && t>0)confirmPlayback();
  lastDuration=d||current()?.durationSeconds||0;const progress=$('#watch-progress');if(progress){const value=lastDuration?Math.round(t/lastDuration*1000):0;progress.value=value;progress.style.setProperty('--progress',`${value/10}%`);}const stamp=$('#media-time');if(stamp)stamp.textContent=`${clock(t)} / ${lastDuration?clock(lastDuration):'—'}`;if(t>=3)markWatched();},
  onEnd(){if(view!=='feed')return;markWatched();if(getMods().autoScroll)navigate(1);else{media.seek(0);media.play();}},
- onError(message){showMediaError(message);clearTimeout(startTimer);}
+ onError(message){showMediaError(message);clearTimeout(startTimer);clearTimeout(unlockTimer);}
 });
+function feedPosterSrc(item){
+ return !hasPoster(item)&&providerOf(item)==='tiktok'&&/^\d{16,22}$/.test(item.tiktokId)
+  ? `/api/cover/tiktok/${item.tiktokId}`
+  : imgFor(item);
+}
 function renderFeed(){
  if(!current())setImmersive(false);
- clearTimeout(startTimer);started=false;media.dispose();currentPlayerMode='loading';currentEmbedState=null;watchedCurrent=false;updateNav();renderContext();const item=current();
+ clearTimeout(startTimer);clearTimeout(unlockTimer);started=false;media.dispose();currentPlayerMode='loading';currentEmbedState=null;watchedCurrent=false;updateNav();renderContext();const item=current();
  if(!item){root.innerHTML=`<section class="watch-page"><div class="watch-filters">${providerRow(true)}</div>${empty('play','В этой подборке пока тихо','Выбери другую платформу или измени фильтры в каталоге.','Весь каталог','catalog')}</section>`;return;}
- const provider=providerOf(item),liked=state.liked.includes(item.id),saved=state.saved.includes(item.id),mix=mixes.find(m=>m.id===activeMix);
+ const provider=providerOf(item),liked=state.liked.includes(item.id),saved=state.saved.includes(item.id),mix=mixes.find(m=>m.id===activeMix),posterUrl=feedPosterSrc(item),blurFallback=!hasPoster(item)&&provider!=='tiktok';
  currentCapabilities=capabilitiesFor(provider);
- root.innerHTML=`<section class="watch-page"><div class="immersive-tools"><button class="round-tool" data-action="exit-immersive" aria-label="Выйти из полноэкранной ленты">${icon('back')}</button><div class="immersive-pill"><span class="immersive-counter">${number(activeIndex+1)} / ${number(feed.length)}</span><button data-action="shuffle-feed" aria-label="Перемешать ленту">${icon('shuffle')}</button></div><div class="immersive-right-tools"><button class="round-tool" data-action="mods" aria-label="Моды просмотра">${icon('settings')}</button><button class="round-tool" data-action="immersive-sound" aria-label="${muted?'Включить звук':'Выключить звук'}">${icon(muted?'muted':'volume')}</button></div></div><header class="watch-header"><div class="watch-tabs"><button class="active" data-action="for-you-feed">${mix?esc(mix.name):'Для тебя'}</button><button data-view="following">Мои авторы</button><button data-view="catalog">Каталог</button></div><div class="watch-header-actions"><span class="feed-count">${number(activeIndex+1)} <span>/ ${number(feed.length)}</span></span><button data-action="theater" class="round-tool ${theater?'active':''}" aria-label="${theater?'Выйти из кинорежима':'Кинорежим'}" title="Кинорежим">${icon('expand')}</button></div></header><div class="watch-filters">${providerRow(true)}<button class="watch-mix" data-action="shuffle-feed" aria-label="Перемешать ленту">${icon('shuffle')}<span>Микс</span></button></div><div class="watch-canvas"><div class="watch-stage"><div class="screen-wrap"><div class="player-topline"><span class="player-mark">M</span><span id="player-status">Загрузка</span><button data-world="${esc(item.series)}">${esc(item.series||'Мой эдит')}</button></div><div class="media-screen ${provider==='youtube'?'youtube-clean':`${provider}-player`}" id="media-screen"><div class="embed-mount" id="media-host"></div><span class="embed-swipe-edge" aria-hidden="true"></span>${['youtube','tiktok','instagram'].includes(provider)?`<button class="media-tap" id="media-tap" data-action="play" aria-label="Воспроизвести видео"></button>`:''}${provider==='tiktok'?`<div class="embed-pause-cover" id="embed-pause-cover" hidden><img src="${esc(imgFor(item))}" alt=""><span class="embed-pause-shade" aria-hidden="true"></span><div class="embed-pause-content"><span class="embed-pause-brand">Mediatok</span><strong>Пауза</strong><button class="primary-button" data-action="resume-embed" aria-label="Продолжить видео">${icon('play')}Продолжить</button></div></div>`:''}<div class="media-loading" id="media-loading"><img class="media-poster" src="${esc(imgFor(item))}" alt=""><span class="loader"></span><span>Включаем твой эдит</span></div><div class="media-failure" id="media-failure" hidden></div></div>${playerControls(item)}</div><div class="watch-actions" aria-label="Действия с эдитом"><button class="watch-action ${liked?'liked':''}" data-action="like" aria-label="Нравится" aria-pressed="${liked}"><span>${icon('heart')}</span><small id="like-label">${liked?'Твой лайк':'Лайк'}</small></button><button class="watch-action" data-action="comments" aria-label="Комментарии"><span>${icon('message')}</span><small>Обсудить</small></button><button class="watch-action ${saved?'saved':''}" data-action="save" aria-label="Сохранить эдит" aria-pressed="${saved}"><span>${icon('bookmark')}</span><small>${saved?'Сохранено':'Сохранить'}</small></button><button class="watch-action" data-action="share" aria-label="Поделиться"><span>${icon('share')}</span><small>Поделиться</small></button><button class="watch-action" data-action="not-interested" aria-label="Не интересно"><span>${icon('close')}</span><small>Не моё</small></button></div><div class="watch-navigation"><button data-action="prev" aria-label="Предыдущий эдит" title="Предыдущий · ↑">${icon('up')}</button><button data-action="next" aria-label="Следующий эдит" title="Следующий · ↓">${icon('down')}</button></div></div><div class="watch-details" id="watch-details"><div class="watch-caption"><div class="eyebrow"><button class="caption-world-chip" data-world="${esc(item.series)}">✦ ${esc(item.series||'Мой эдит')}</button><span>·</span><span>${esc(item.category)}</span></div><h1>${esc(cleanTitle(item.title))}</h1></div><div class="watch-creator"><span class="creator-initial">${esc(videoChannel(item).charAt(0))}</span><div><strong>${esc(videoChannel(item))}</strong>${item.url?`<a href="${esc(safeURL(item.url))}" target="_blank" rel="noopener noreferrer">${icon(platformIcon(item))}${esc(providerLabel(provider))} ${icon('external')}</a>`:'<small>Твой эдит · на этом устройстве</small>'}</div>${!item.local&&item.channelUrl?`<button class="follow-button" data-action="follow" aria-pressed="${state.following.includes(channelKey(item))}">${state.following.includes(channelKey(item))?'Вы подписаны':'Подписаться'}</button>`:''}<button class="caption-mods" data-action="mods" aria-label="Моды просмотра">${icon('settings')}</button></div></div></div><div class="feed-hint"><kbd>↑</kbd><kbd>↓</kbd> листать <kbd>Space</kbd> пауза <kbd>M</kbd> звук <button data-action="shortcuts">Все клавиши</button></div></section>`;
+ root.innerHTML=`<section class="watch-page"><div class="immersive-tools"><button class="round-tool" data-action="exit-immersive" aria-label="Выйти из полноэкранной ленты">${icon('back')}</button><div class="immersive-pill"><span class="immersive-counter">${number(activeIndex+1)} / ${number(feed.length)}</span><button data-action="shuffle-feed" aria-label="Перемешать ленту">${icon('shuffle')}</button></div><div class="immersive-right-tools"><button class="round-tool" data-action="mods" aria-label="Моды просмотра">${icon('settings')}</button><button class="round-tool" data-action="immersive-sound" aria-label="${muted?'Включить звук':'Выключить звук'}">${icon(muted?'muted':'volume')}</button></div></div><header class="watch-header"><div class="watch-tabs"><button class="active" data-action="for-you-feed">${mix?esc(mix.name):'Для тебя'}</button><button data-view="following">Мои авторы</button><button data-view="catalog">Каталог</button></div><div class="watch-header-actions"><span class="feed-count">${number(activeIndex+1)} <span>/ ${number(feed.length)}</span></span><button data-action="theater" class="round-tool ${theater?'active':''}" aria-label="${theater?'Выйти из кинорежима':'Кинорежим'}" title="Кинорежим">${icon('expand')}</button></div></header><div class="watch-filters">${providerRow(true)}<button class="watch-mix" data-action="shuffle-feed" aria-label="Перемешать ленту">${icon('shuffle')}<span>Микс</span></button></div><div class="watch-canvas"><div class="watch-stage"><div class="screen-wrap"><div class="player-topline"><span class="player-mark">M</span><span id="player-status">Загрузка</span><button data-world="${esc(item.series)}">${esc(item.series||'Мой эдит')}</button></div><div class="media-screen ${provider==='youtube'?'youtube-clean':`${provider}-player`}" id="media-screen"><div class="embed-mount" id="media-host"></div><span class="embed-swipe-edge" aria-hidden="true"></span>${['youtube','tiktok','instagram'].includes(provider)?`<button class="media-tap" id="media-tap" data-action="play" aria-label="Воспроизвести видео"></button>`:''}<span class="tap-start-hint" aria-hidden="true">${icon('play')}Нажми на экран для запуска</span>${provider==='tiktok'?`<div class="embed-pause-cover" id="embed-pause-cover" hidden><img class="blurred-poster" src="${esc(imgFor(item))}" alt=""><span class="embed-pause-shade" aria-hidden="true"></span><div class="embed-pause-content"><span class="embed-pause-brand">Mediatok</span><strong>Пауза</strong><button class="primary-button" data-action="resume-embed" aria-label="Продолжить видео">${icon('play')}Продолжить</button></div></div>`:''}<div class="media-loading" id="media-loading"><img class="media-poster ${blurFallback?'blurred-poster':''}" id="media-poster-img" src="${esc(posterUrl)}" data-fallback-src="${esc(imgFor(item))}" alt=""></div><div class="media-failure" id="media-failure" hidden></div></div>${playerControls(item)}</div><div class="watch-actions" aria-label="Действия с эдитом"><button class="watch-action ${liked?'liked':''}" data-action="like" aria-label="Нравится" aria-pressed="${liked}"><span>${icon('heart')}</span><small id="like-label">${liked?'Твой лайк':'Лайк'}</small></button><button class="watch-action" data-action="comments" aria-label="Комментарии"><span>${icon('message')}</span><small>Обсудить</small></button><button class="watch-action ${saved?'saved':''}" data-action="save" aria-label="Сохранить эдит" aria-pressed="${saved}"><span>${icon('bookmark')}</span><small>${saved?'Сохранено':'Сохранить'}</small></button><button class="watch-action" data-action="share" aria-label="Поделиться"><span>${icon('share')}</span><small>Поделиться</small></button><button class="watch-action" data-action="not-interested" aria-label="Не интересно"><span>${icon('close')}</span><small>Не моё</small></button></div><div class="watch-navigation"><button data-action="prev" aria-label="Предыдущий эдит" title="Предыдущий · ↑">${icon('up')}</button><button data-action="next" aria-label="Следующий эдит" title="Следующий · ↓">${icon('down')}</button></div></div><div class="watch-details" id="watch-details"><div class="watch-caption"><div class="eyebrow"><button class="caption-world-chip" data-world="${esc(item.series)}">✦ ${esc(item.series||'Мой эдит')}</button><span>·</span><span>${esc(item.category)}</span></div><h1>${esc(cleanTitle(item.title))}</h1></div><div class="watch-creator"><span class="creator-initial">${esc(videoChannel(item).charAt(0))}</span><div><strong>${esc(videoChannel(item))}</strong>${item.url?`<a href="${esc(safeURL(item.url))}" target="_blank" rel="noopener noreferrer">${icon(platformIcon(item))}${esc(providerLabel(provider))} ${icon('external')}</a>`:'<small>Твой эдит · на этом устройстве</small>'}</div>${!item.local&&item.channelUrl?`<button class="follow-button" data-action="follow" aria-pressed="${state.following.includes(channelKey(item))}">${state.following.includes(channelKey(item))?'Вы подписаны':'Подписаться'}</button>`:''}<button class="caption-mods" data-action="mods" aria-label="Моды просмотра">${icon('settings')}</button></div></div></div><div class="feed-hint"><kbd>↑</kbd><kbd>↓</kbd> листать <kbd>Space</kbd> пауза <kbd>M</kbd> звук <button data-action="shortcuts">Все клавиши</button></div></section>`;
+ const posterImg=$('#media-poster-img');
+ if(posterImg)posterImg.addEventListener('error',()=>{if(posterImg.dataset.fallbackDone)return;posterImg.dataset.fallbackDone='1';posterImg.classList.add('blurred-poster');posterImg.src=posterImg.dataset.fallbackSrc;},{once:true});
  applyPlayerCapabilities(currentCapabilities);
  $('#watch-progress').addEventListener('input',event=>{if(currentCapabilities.seek&&lastDuration)media.seek(Number(event.target.value)/1000*lastDuration);});
  $('#media-screen').addEventListener('click',event=>{if(event.target.tagName==='VIDEO')media.toggle();});
  lastDuration=item.durationSeconds||0;
  mountCurrent();
- applyModsUI(getMods());bindSwipe();setHash();if(!started)waitForStart(11000);
+ applyModsUI(getMods());bindSwipe();setHash();if(!started)waitForStart(14000);
 }
-function mountCurrent(){if(!current()||!$('#media-host'))return;$('#media-failure').classList.remove('deferred');$('#media-failure').hidden=true;$('#media-loading').hidden=false;media.mount($('#media-host'),current(),{...getMods(),muted});}
+function mountCurrent(){
+ if(!current()||!$('#media-host'))return;
+ const item=current(),isTT=providerOf(item)==='tiktok';
+ $('#media-failure').classList.remove('deferred');$('#media-failure').hidden=true;
+ $('#media-loading').hidden=false;
+ media.mount($('#media-host'),item,{...getMods(),muted},isTT?{officialOnly:true}:{});
+ if(isTT)void enrichTikTokCredit(item);
+}
 function showMediaError(message){currentEmbedState=null;syncEmbedPauseCover();const provider=providerOf(current());const el=$('#media-failure');if(!el)return;$('#media-loading').hidden=true;el.classList.remove('deferred');el.hidden=false;$('#player-status').textContent='Не загрузилось';el.innerHTML=`${icon('play')}<strong>Оригинал у автора</strong><p>${esc(message||'Этот ролик сейчас недоступен во встроенном плеере.')}</p>${current()?.url?`<a class="primary-button" href="${esc(safeURL(current().url))}" target="_blank" rel="noopener noreferrer">${icon('external')}Открыть ${provider==='instagram'?'в Instagram':`на ${providerLabel(provider)}`}</a>`:''}<button class="secondary-button" data-action="next">Следующий эдит</button><button class="text-button" data-action="retry">Попробовать снова</button>`;}
 function openVideo(id,pool){
  const item=findVideo(id);if(!item)return;id=item.id;
