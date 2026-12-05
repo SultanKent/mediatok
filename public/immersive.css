@@ -1,0 +1,23 @@
+.immersive-tools { display:none }
+body.immersive-feed { overflow:hidden }
+body.immersive-feed #app-view {
+ position:fixed; inset:0; width:100%; height:100dvh; z-index:100; margin:0; padding:0;
+ background:#08070a; color:#fff; overscroll-behavior:none;
+}
+.immersive-feed .immersive-tools {
+ position:absolute; z-index:10; top:max(12px,env(safe-area-inset-top));
+ left:max(12px,env(safe-area-inset-left)); right:max(12px,env(safe-area-inset-right));
+ display:flex; justify-content:space-between; pointer-events:none;
+}
+.immersive-tools button { pointer-events:auto; width:44px; height:44px; color:white; background:#17131de0; }
+.immersive-feed #app-view :is(.watch-header,.watch-filters,.watch-actions,.watch-navigation,.watch-details,.feed-hint,.player-topline,.player-panel) { display:none }
+.immersive-feed #app-view :is(.watch-page,.watch-canvas,.watch-stage,.screen-wrap,.media-screen) {
+ display:block; position:relative; width:100%; height:100%; min-height:0; min-width:0;
+ max-width:none; max-height:none; margin:0; padding:0; border:0; border-radius:0; aspect-ratio:auto;
+}
+.immersive-feed #media-screen { touch-action:pan-x pinch-zoom; }
+.immersive-feed #media-screen.native-controls .embed-swipe-edge { display:block; position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:auto; }
+.immersive-feed #media-screen .media-failure { z-index:5; }
+.immersive-feed #media-screen .media-loading { z-index:4; background:#100e16; }
+.immersive-feed #media-screen .media-loading:not([hidden]) { pointer-events:auto; }
+.immersive-feed .mobile-nav { visibility:hidden }
